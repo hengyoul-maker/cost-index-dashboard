@@ -16,7 +16,8 @@
   --c-cu: #c56a1b;
   --c-oil: #b8325a;
   --c-al: #5b6b82;
-  --c-wage: #0f8b8d;
+  --c-ni: #0f8b8d;
+  --c-fe: #8a4b2f;
   --radius: 14px;
   color-scheme: light;
 }
@@ -39,7 +40,8 @@
     --c-cu: #ee9a52;
     --c-oil: #f27a9c;
     --c-al: #aab7cb;
-    --c-wage: #4fd6d0;
+    --c-ni: #4fd6d0;
+    --c-fe: #d99a7a;
     color-scheme: dark;
   }
 }

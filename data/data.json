@@ -1,16 +1,18 @@
 {
- "updated_at": "2026-12-21T04:31:15Z",
+ "updated_at": "2026-12-21T04:41:16Z",
  "sources": {
   "cpi": "한국은행 ECOS 901Y009 소비자물가지수 총지수 (2020=100)",
   "usdkrw": "한국은행 ECOS 731Y004 원/미국달러 매매기준율 월평균",
   "usdkrw_daily": "한국은행 ECOS 731Y001 원/미국달러 매매기준율 일별",
   "aluminum_usd": "한국은행 ECOS 902Y003 국제상품가격 알루미늄 (달러/톤)",
+  "nickel_usd": "한국은행 ECOS 902Y003 국제상품가격 니켈 (달러/톤)",
+  "ironore_usd": "한국은행 ECOS 902Y003 국제상품가격 철광석 (달러/톤)",
+  "nickel_daily": "LME 니켈 현금결제가 (Westmetall 게재, 달러/톤)",
   "copper_daily": "LME 구리 현금결제가 (Westmetall 게재, 달러/톤)",
   "aluminum_daily": "LME 알루미늄 현금결제가 (Westmetall 게재, 달러/톤)",
   "dubai_daily": "한국석유공사 오피넷 국제유가 두바이유 (달러/배럴)",
   "copper_usd": "한국은행 ECOS 902Y003 국제상품가격 구리 (달러/톤)",
   "oil_dubai": "한국은행 ECOS 902Y003 국제상품가격 두바이유 (달러/배럴)",
-  "wages": "대한건설협회 건설업 임금실태조사 (직종별 평균임금, 1월·9월 적용)",
   "ccci": "한국건설기술연구원 건설공사비지수 (2026년 10월 건설공사비지수(2020=100))"
  },
  "monthly": [
@@ -21,6 +23,8 @@
    "copper_usd": 6031.21,
    "oil_dubai": 63.13,
    "aluminum_usd": 1773.09,
+   "nickel_usd": 13506.86,
+   "ironore_usd": 95.22,
    "ccci": 99.86
   },
   {
@@ -30,6 +34,8 @@
    "copper_usd": 5687.75,
    "oil_dubai": 54.05,
    "aluminum_usd": 1688.1,
+   "nickel_usd": 12715.55,
+   "ironore_usd": 87.63,
    "ccci": 99.8
   },
   {
@@ -39,6 +45,8 @@
    "copper_usd": 5182.63,
    "oil_dubai": 33.51,
    "aluminum_usd": 1610.89,
+   "nickel_usd": 11846.23,
+   "ironore_usd": 88.66,
    "ccci": 99.53
   },
   {
@@ -48,6 +56,8 @@
    "copper_usd": 5057.97,
    "oil_dubai": 26.19,
    "aluminum_usd": 1459.93,
+   "nickel_usd": 11804.01,
+   "ironore_usd": 83.75,
    "ccci": 99.26
   },
   {
@@ -57,6 +67,8 @@
    "copper_usd": 5239.83,
    "oil_dubai": 32.6,
    "aluminum_usd": 1466.37,
+   "nickel_usd": 12179.61,
+   "ironore_usd": 91.33,
    "ccci": 99.25
   },
   {
@@ -66,6 +78,8 @@
    "copper_usd": 5754.6,
    "oil_dubai": 40.07,
    "aluminum_usd": 1568.57,
+   "nickel_usd": 12727.15,
+   "ironore_usd": 103.34,
    "ccci": 99.35
   },
   {
@@ -75,6 +89,8 @@
    "copper_usd": 6372.46,
    "oil_dubai": 42.53,
    "aluminum_usd": 1643.81,
+   "nickel_usd": 13402.3,
+   "ironore_usd": 108.02,
    "ccci": 99.31
   },
   {
@@ -84,6 +100,8 @@
    "copper_usd": 6508.39,
    "oil_dubai": 43.92,
    "aluminum_usd": 1738.56,
+   "nickel_usd": 14575.78,
+   "ironore_usd": 120.07,
    "ccci": 99.35
   },
   {
@@ -93,6 +111,8 @@
    "copper_usd": 6704.9,
    "oil_dubai": 41.37,
    "aluminum_usd": 1743.77,
+   "nickel_usd": 14857.49,
+   "ironore_usd": 123.0,
    "ccci": 100.64
   },
   {
@@ -102,6 +122,8 @@
    "copper_usd": 6713.81,
    "oil_dubai": 40.81,
    "aluminum_usd": 1806.1,
+   "nickel_usd": 15239.36,
+   "ironore_usd": 119.25,
    "ccci": 100.63
   },
   {
@@ -111,6 +133,8 @@
    "copper_usd": 7068.91,
    "oil_dubai": 43.47,
    "aluminum_usd": 1935.28,
+   "nickel_usd": 15807.73,
+   "ironore_usd": 123.52,
    "ccci": 100.97
   },
   {
@@ -120,6 +144,8 @@
    "copper_usd": 7772.24,
    "oil_dubai": 49.63,
    "aluminum_usd": 2014.67,
+   "nickel_usd": 16823.04,
+   "ironore_usd": 153.07,
    "ccci": 102.04
   },
   {
@@ -129,6 +155,8 @@
    "copper_usd": 7972.15,
    "oil_dubai": 54.65,
    "aluminum_usd": 2003.98,
+   "nickel_usd": 17863.18,
+   "ironore_usd": 166.74,
    "ccci": 104.07
   },
   {
@@ -138,6 +166,8 @@
    "copper_usd": 8470.94,
    "oil_dubai": 61.25,
    "aluminum_usd": 2078.59,
+   "nickel_usd": 18584.38,
+   "ironore_usd": 162.33,
    "ccci": 104.74
   },
   {
@@ -147,6 +177,8 @@
    "copper_usd": 8988.25,
    "oil_dubai": 64.29,
    "aluminum_usd": 2190.48,
+   "nickel_usd": 16406.66,
+   "ironore_usd": 166.74,
    "ccci": 105.89
   },
   {
@@ -156,6 +188,8 @@
    "copper_usd": 9324.82,
    "oil_dubai": 63.13,
    "aluminum_usd": 2319.39,
+   "nickel_usd": 16521.25,
+   "ironore_usd": 178.25,
    "ccci": 108.16
   },
   {
@@ -165,6 +199,8 @@
    "copper_usd": 10166.29,
    "oil_dubai": 66.35,
    "aluminum_usd": 2434.78,
+   "nickel_usd": 17602.1,
+   "ironore_usd": 202.86,
    "ccci": 110.11
   },
   {
@@ -174,6 +210,8 @@
    "copper_usd": 9631.5,
    "oil_dubai": 71.3,
    "aluminum_usd": 2446.65,
+   "nickel_usd": 17979.57,
+   "ironore_usd": 215.82,
    "ccci": 111.33
   },
   {
@@ -183,6 +221,8 @@
    "copper_usd": 9450.82,
    "oil_dubai": 72.14,
    "aluminum_usd": 2497.64,
+   "nickel_usd": 18818.51,
+   "ironore_usd": 214.34,
    "ccci": 112.51
   },
   {
@@ -192,6 +232,8 @@
    "copper_usd": 9370.14,
    "oil_dubai": 68.73,
    "aluminum_usd": 2602.99,
+   "nickel_usd": 19141.3,
+   "ironore_usd": 162.09,
    "ccci": 114.13
   },
   {
@@ -201,6 +243,8 @@
    "copper_usd": 9324.71,
    "oil_dubai": 72.76,
    "aluminum_usd": 2834.56,
+   "nickel_usd": 19376.88,
+   "ironore_usd": 113.72,
    "ccci": 115.52
   },
   {
@@ -210,6 +254,8 @@
    "copper_usd": 9829.22,
    "oil_dubai": 81.44,
    "aluminum_usd": 2934.39,
+   "nickel_usd": 19362.39,
+   "ironore_usd": 114.48,
    "ccci": 116.79
   },
   {
@@ -219,6 +265,8 @@
    "copper_usd": 9728.9,
    "oil_dubai": 78.66,
    "aluminum_usd": 2636.45,
+   "nickel_usd": 19932.86,
+   "ironore_usd": 90.13,
    "ccci": 117.19
   },
   {
@@ -228,6 +276,8 @@
    "copper_usd": 9551.18,
    "oil_dubai": 72.85,
    "aluminum_usd": 2695.53,
+   "nickel_usd": 20015.55,
+   "ironore_usd": 110.46,
    "ccci": 117.37
   },
   {
@@ -237,6 +287,8 @@
    "copper_usd": 9782.34,
    "oil_dubai": 83.45,
    "aluminum_usd": 3005.98,
+   "nickel_usd": 22355.4,
+   "ironore_usd": 133.05,
    "ccci": 119.77
   },
   {
@@ -246,6 +298,8 @@
    "copper_usd": 9943.18,
    "oil_dubai": 91.53,
    "aluminum_usd": 3245.79,
+   "nickel_usd": 24015.55,
+   "ironore_usd": 139.7,
    "ccci": 120.14
   },
   {
@@ -255,6 +309,8 @@
    "copper_usd": 10230.89,
    "oil_dubai": 107.59,
    "aluminum_usd": 3498.37,
+   "nickel_usd": 33924.18,
+   "ironore_usd": 147.35,
    "ccci": 121.46
   },
   {
@@ -264,6 +320,8 @@
    "copper_usd": 10174.35,
    "oil_dubai": 102.76,
    "aluminum_usd": 3246.99,
+   "nickel_usd": 33133.81,
+   "ironore_usd": 146.67,
    "ccci": 123.27
   },
   {
@@ -273,6 +331,8 @@
    "copper_usd": 9395.03,
    "oil_dubai": 107.86,
    "aluminum_usd": 2839.51,
+   "nickel_usd": 28228.89,
+   "ironore_usd": 131.09,
    "ccci": 124.6
   },
   {
@@ -282,6 +342,8 @@
    "copper_usd": 9067.55,
    "oil_dubai": 111.86,
    "aluminum_usd": 2575.67,
+   "nickel_usd": 25877.07,
+   "ironore_usd": 131.05,
    "ccci": 124.92
   },
   {
@@ -291,6 +353,8 @@
    "copper_usd": 7544.81,
    "oil_dubai": 100.32,
    "aluminum_usd": 2408.42,
+   "nickel_usd": 21481.89,
+   "ironore_usd": 109.05,
    "ccci": 125.01
   },
   {
@@ -300,6 +364,8 @@
    "copper_usd": 7990.81,
    "oil_dubai": 95.69,
    "aluminum_usd": 2433.92,
+   "nickel_usd": 22034.89,
+   "ironore_usd": 109.07,
    "ccci": 124.34
   },
   {
@@ -309,6 +375,8 @@
    "copper_usd": 7746.01,
    "oil_dubai": 89.74,
    "aluminum_usd": 2224.76,
+   "nickel_usd": 22773.97,
+   "ironore_usd": 100.84,
    "ccci": 125.52
   },
   {
@@ -318,6 +386,8 @@
    "copper_usd": 7651.08,
    "oil_dubai": 91.21,
    "aluminum_usd": 2255.54,
+   "nickel_usd": 22032.89,
+   "ironore_usd": 94.62,
    "ccci": 125.6
   },
   {
@@ -327,6 +397,8 @@
    "copper_usd": 8049.86,
    "oil_dubai": 84.6,
    "aluminum_usd": 2350.72,
+   "nickel_usd": 25562.7,
+   "ironore_usd": 94.57,
    "ccci": 125.7
   },
   {
@@ -336,6 +408,8 @@
    "copper_usd": 8371.09,
    "oil_dubai": 76.86,
    "aluminum_usd": 2398.21,
+   "nickel_usd": 28985.92,
+   "ironore_usd": 111.41,
    "ccci": 125.33
   },
   {
@@ -345,6 +419,8 @@
    "copper_usd": 9007.35,
    "oil_dubai": 80.91,
    "aluminum_usd": 2494.9,
+   "nickel_usd": 28271.49,
+   "ironore_usd": 122.43,
    "ccci": 127.1
   },
   {
@@ -354,6 +430,8 @@
    "copper_usd": 8936.59,
    "oil_dubai": 81.28,
    "aluminum_usd": 2416.18,
+   "nickel_usd": 26727.95,
+   "ironore_usd": 127.08,
    "ccci": 127.16
   },
   {
@@ -363,6 +441,8 @@
    "copper_usd": 8856.31,
    "oil_dubai": 78.27,
    "aluminum_usd": 2296.42,
+   "nickel_usd": 23288.61,
+   "ironore_usd": 127.98,
    "ccci": 127.34
   },
   {
@@ -372,6 +452,8 @@
    "copper_usd": 8809.16,
    "oil_dubai": 83.41,
    "aluminum_usd": 2338.13,
+   "nickel_usd": 23770.8,
+   "ironore_usd": 117.13,
    "ccci": 127.45
   },
   {
@@ -381,6 +463,8 @@
    "copper_usd": 8243.16,
    "oil_dubai": 74.79,
    "aluminum_usd": 2274.01,
+   "nickel_usd": 22134.78,
+   "ironore_usd": 104.52,
    "ccci": 127.39
   },
   {
@@ -390,6 +474,8 @@
    "copper_usd": 8396.52,
    "oil_dubai": 74.73,
    "aluminum_usd": 2184.75,
+   "nickel_usd": 21233.28,
+   "ironore_usd": 113.09,
    "ccci": 127.42
   },
   {
@@ -399,6 +485,8 @@
    "copper_usd": 8476.68,
    "oil_dubai": 80.65,
    "aluminum_usd": 2159.73,
+   "nickel_usd": 21091.26,
+   "ironore_usd": 113.98,
    "ccci": 127.33
   },
   {
@@ -408,6 +496,8 @@
    "copper_usd": 8347.83,
    "oil_dubai": 86.12,
    "aluminum_usd": 2135.58,
+   "nickel_usd": 20446.36,
+   "ironore_usd": 109.61,
    "ccci": 127.39
   },
   {
@@ -417,6 +507,8 @@
    "copper_usd": 8276.71,
    "oil_dubai": 93.24,
    "aluminum_usd": 2184.67,
+   "nickel_usd": 19644.64,
+   "ironore_usd": 120.43,
    "ccci": 129.34
   },
   {
@@ -426,6 +518,8 @@
    "copper_usd": 7941.36,
    "oil_dubai": 88.79,
    "aluminum_usd": 2194.39,
+   "nickel_usd": 18264.04,
+   "ironore_usd": 118.75,
    "ccci": 129.13
   },
   {
@@ -435,6 +529,8 @@
    "copper_usd": 8189.59,
    "oil_dubai": 82.64,
    "aluminum_usd": 2202.26,
+   "nickel_usd": 17027.36,
+   "ironore_usd": 131.25,
    "ccci": 128.94
   },
   {
@@ -444,6 +540,8 @@
    "copper_usd": 8407.9,
    "oil_dubai": 77.57,
    "aluminum_usd": 2192.01,
+   "nickel_usd": 16443.52,
+   "ironore_usd": 137.55,
    "ccci": 128.78
   },
   {
@@ -453,6 +551,8 @@
    "copper_usd": 8351.34,
    "oil_dubai": 79.58,
    "aluminum_usd": 2201.57,
+   "nickel_usd": 16111.67,
+   "ironore_usd": 136.59,
    "ccci": 129.77
   },
   {
@@ -462,6 +562,8 @@
    "copper_usd": 8304.95,
    "oil_dubai": 82.81,
    "aluminum_usd": 2179.46,
+   "nickel_usd": 16338.46,
+   "ironore_usd": 125.93,
    "ccci": 130.05
   },
   {
@@ -471,6 +573,8 @@
    "copper_usd": 8692.82,
    "oil_dubai": 86.63,
    "aluminum_usd": 2229.44,
+   "nickel_usd": 17397.36,
+   "ironore_usd": 110.19,
    "ccci": 130.05
   },
   {
@@ -480,6 +584,8 @@
    "copper_usd": 9445.59,
    "oil_dubai": 90.87,
    "aluminum_usd": 2499.23,
+   "nickel_usd": 18132.36,
+   "ironore_usd": 112.23,
    "ccci": 130.08
   },
   {
@@ -489,6 +595,8 @@
    "copper_usd": 10117.16,
    "oil_dubai": 84.67,
    "aluminum_usd": 2566.32,
+   "nickel_usd": 19576.55,
+   "ironore_usd": 119.24,
    "ccci": 130.2
   },
   {
@@ -498,6 +606,8 @@
    "copper_usd": 9648.17,
    "oil_dubai": 84.11,
    "aluminum_usd": 2497.61,
+   "nickel_usd": 17498.01,
+   "ironore_usd": 108.1,
    "ccci": 130.11
   },
   {
@@ -507,6 +617,8 @@
    "copper_usd": 9385.31,
    "oil_dubai": 85.2,
    "aluminum_usd": 2349.13,
+   "nickel_usd": 16334.88,
+   "ironore_usd": 107.39,
    "ccci": 129.96
   },
   {
@@ -516,6 +628,8 @@
    "copper_usd": 8981.12,
    "oil_dubai": 80.09,
    "aluminum_usd": 2352.47,
+   "nickel_usd": 16303.29,
+   "ironore_usd": 100.91,
    "ccci": 129.72
   },
   {
@@ -525,6 +639,8 @@
    "copper_usd": 9259.13,
    "oil_dubai": 73.76,
    "aluminum_usd": 2457.48,
+   "nickel_usd": 16167.68,
+   "ironore_usd": 96.24,
    "ccci": 130.39
   },
   {
@@ -534,6 +650,8 @@
    "copper_usd": 9533.99,
    "oil_dubai": 76.07,
    "aluminum_usd": 2595.58,
+   "nickel_usd": 16765.8,
+   "ironore_usd": 106.61,
    "ccci": 130.29
   },
   {
@@ -543,6 +661,8 @@
    "copper_usd": 9075.73,
    "oil_dubai": 74.09,
    "aluminum_usd": 2582.19,
+   "nickel_usd": 15726.95,
+   "ironore_usd": 103.98,
    "ccci": 130.22
   },
   {
@@ -552,6 +672,8 @@
    "copper_usd": 8909.91,
    "oil_dubai": 74.0,
    "aluminum_usd": 2540.88,
+   "nickel_usd": 15438.66,
+   "ironore_usd": 105.34,
    "ccci": 130.12
   },
   {
@@ -561,6 +683,8 @@
    "copper_usd": 8976.68,
    "oil_dubai": 80.8,
    "aluminum_usd": 2571.37,
+   "nickel_usd": 15374.06,
+   "ironore_usd": 103.78,
    "ccci": 131.03
   },
   {
@@ -570,6 +694,8 @@
    "copper_usd": 9330.98,
    "oil_dubai": 76.32,
    "aluminum_usd": 2655.77,
+   "nickel_usd": 15287.03,
+   "ironore_usd": 108.2,
    "ccci": 131.02
   },
   {
@@ -579,6 +705,8 @@
    "copper_usd": 9735.82,
    "oil_dubai": 72.98,
    "aluminum_usd": 2651.6,
+   "nickel_usd": 16048.2,
+   "ironore_usd": 103.65,
    "ccci": 131.11
   },
   {
@@ -588,6 +716,8 @@
    "copper_usd": 9172.7,
    "oil_dubai": 68.49,
    "aluminum_usd": 2367.8,
+   "nickel_usd": 15146.0,
+   "ironore_usd": 100.91,
    "ccci": 131.06
   },
   {
@@ -597,6 +727,8 @@
    "copper_usd": 9531.2,
    "oil_dubai": 63.61,
    "aluminum_usd": 2447.34,
+   "nickel_usd": 15350.4,
+   "ironore_usd": 100.27,
    "ccci": 131.03
   },
   {
@@ -606,6 +738,8 @@
    "copper_usd": 9835.07,
    "oil_dubai": 69.36,
    "aluminum_usd": 2525.96,
+   "nickel_usd": 15003.11,
+   "ironore_usd": 96.17,
    "ccci": 131.04
   },
   {
@@ -615,6 +749,8 @@
    "copper_usd": 9770.58,
    "oil_dubai": 71.04,
    "aluminum_usd": 2606.37,
+   "nickel_usd": 15034.02,
+   "ironore_usd": 101.22,
    "ccci": 131.02
   },
   {
@@ -624,6 +760,8 @@
    "copper_usd": 9671.88,
    "oil_dubai": 69.39,
    "aluminum_usd": 2598.74,
+   "nickel_usd": 14948.06,
+   "ironore_usd": 103.29,
    "ccci": 130.91
   },
   {
@@ -633,6 +771,8 @@
    "copper_usd": 9994.77,
    "oil_dubai": 69.92,
    "aluminum_usd": 2654.48,
+   "nickel_usd": 15103.18,
+   "ironore_usd": 106.41,
    "ccci": 131.66
   },
   {
@@ -642,6 +782,8 @@
    "copper_usd": 10739.92,
    "oil_dubai": 64.6,
    "aluminum_usd": 2793.09,
+   "nickel_usd": 15092.11,
+   "ironore_usd": 106.87,
    "ccci": 131.97
   },
   {
@@ -651,6 +793,8 @@
    "copper_usd": 10812.03,
    "oil_dubai": 64.36,
    "aluminum_usd": 2819.06,
+   "nickel_usd": 14670.77,
+   "ironore_usd": 106.23,
    "ccci": 132.45
   },
   {
@@ -660,6 +804,8 @@
    "copper_usd": 11790.96,
    "oil_dubai": 61.83,
    "aluminum_usd": 2875.9,
+   "nickel_usd": 14879.03,
+   "ironore_usd": 107.59,
    "ccci": 132.7
   },
   {
@@ -669,6 +815,8 @@
    "copper_usd": 12986.61,
    "oil_dubai": 62.73,
    "aluminum_usd": 3133.98,
+   "nickel_usd": 17710.86,
+   "ironore_usd": 107.45,
    "ccci": 133.52
   },
   {
@@ -678,6 +826,8 @@
    "copper_usd": 12951.35,
    "oil_dubai": 68.51,
    "aluminum_usd": 3065.19,
+   "nickel_usd": 17173.1,
+   "ironore_usd": 100.97,
    "ccci": 133.76
   },
   {
@@ -687,6 +837,8 @@
    "copper_usd": 12528.71,
    "oil_dubai": 126.71,
    "aluminum_usd": 3372.95,
+   "nickel_usd": 17076.29,
+   "ironore_usd": 107.58,
    "ccci": 134.53
   },
   {
@@ -696,6 +848,8 @@
    "copper_usd": 12890.69,
    "oil_dubai": 105.3,
    "aluminum_usd": 3594.38,
+   "nickel_usd": 17864.92,
+   "ironore_usd": 109.39,
    "ccci": 137.12
   },
   {
@@ -705,6 +859,8 @@
    "copper_usd": 13512.16,
    "oil_dubai": 100.36,
    "aluminum_usd": 3658.22,
+   "nickel_usd": 18792.75,
+   "ironore_usd": 111.63,
    "ccci": 137.8
   },
   {
@@ -714,6 +870,8 @@
    "copper_usd": 13552.04,
    "oil_dubai": 79.54,
    "aluminum_usd": 3438.85,
+   "nickel_usd": 17588.29,
+   "ironore_usd": 103.79,
    "ccci": 138.34
   },
   {
@@ -723,6 +881,8 @@
    "copper_usd": 13542.82,
    "oil_dubai": 77.13,
    "aluminum_usd": 3158.27,
+   "nickel_usd": 16632.36,
+   "ironore_usd": 101.6,
    "ccci": 138.71
   },
   {
@@ -732,6 +892,8 @@
    "copper_usd": 14331.26,
    "oil_dubai": 88.05,
    "aluminum_usd": 3250.12,
+   "nickel_usd": 16748.18,
+   "ironore_usd": 99.62,
    "ccci": 139.14
   },
   {
@@ -741,6 +903,8 @@
    "copper_usd": 14473.06,
    "oil_dubai": 111.72,
    "aluminum_usd": 3277.43,
+   "nickel_usd": 16297.19,
+   "ironore_usd": 100.44,
    "ccci": 139.49
   },
   {
@@ -750,6 +914,8 @@
    "copper_usd": 14507.97,
    "oil_dubai": 111.18,
    "aluminum_usd": 3060.88,
+   "nickel_usd": 15436.32,
+   "ironore_usd": 94.31,
    "ccci": 139.16
   },
   {
@@ -759,6 +925,8 @@
    "copper_usd": 13108.56,
    "oil_dubai": 91.4,
    "aluminum_usd": 3091.64,
+   "nickel_usd": 15645.92,
+   "ironore_usd": 93.42,
    "ccci": null
   }
  ],
@@ -2505,24 +2673,6 @@
   }
  },
  "ccci_provisional": "2026-10",
- "wages": {
-  "내선전공": {
-   "2020-01": 239716,
-   "2020-09": 239171,
-   "2021-01": 242731,
-   "2021-09": 246868,
-   "2022-01": 258917,
-   "2022-09": 259089,
-   "2023-01": 265406,
-   "2023-09": 269968,
-   "2024-01": 270251,
-   "2024-09": 272860,
-   "2025-01": 268915,
-   "2025-09": 273539,
-   "2026-01": 273676,
-   "2026-09": 276108
-  }
- },
  "daily": {
   "usdkrw": [
    {
@@ -3776,6 +3926,428 @@
    {
     "date": "2026-12-18",
     "v": 2925.0
+   }
+  ],
+  "nickel": [
+   {
+    "date": "2026-07-24",
+    "v": 17205.0
+   },
+   {
+    "date": "2026-07-27",
+    "v": 17165.0
+   },
+   {
+    "date": "2026-07-28",
+    "v": 16860.0
+   },
+   {
+    "date": "2026-07-29",
+    "v": 17000.0
+   },
+   {
+    "date": "2026-07-30",
+    "v": 16945.0
+   },
+   {
+    "date": "2026-07-31",
+    "v": 17100.0
+   },
+   {
+    "date": "2026-08-03",
+    "v": 16785.0
+   },
+   {
+    "date": "2026-08-04",
+    "v": 17125.0
+   },
+   {
+    "date": "2026-08-05",
+    "v": 16915.0
+   },
+   {
+    "date": "2026-08-06",
+    "v": 16595.0
+   },
+   {
+    "date": "2026-08-07",
+    "v": 16745.0
+   },
+   {
+    "date": "2026-08-10",
+    "v": 16775.0
+   },
+   {
+    "date": "2026-08-11",
+    "v": 16640.0
+   },
+   {
+    "date": "2026-08-12",
+    "v": 16725.0
+   },
+   {
+    "date": "2026-08-13",
+    "v": 16690.0
+   },
+   {
+    "date": "2026-08-14",
+    "v": 16575.0
+   },
+   {
+    "date": "2026-08-17",
+    "v": 16670.0
+   },
+   {
+    "date": "2026-08-18",
+    "v": 16740.0
+   },
+   {
+    "date": "2026-08-19",
+    "v": 16690.0
+   },
+   {
+    "date": "2026-08-20",
+    "v": 16660.0
+   },
+   {
+    "date": "2026-08-21",
+    "v": 16860.0
+   },
+   {
+    "date": "2026-08-24",
+    "v": 16940.0
+   },
+   {
+    "date": "2026-08-25",
+    "v": 16780.0
+   },
+   {
+    "date": "2026-08-26",
+    "v": 16895.0
+   },
+   {
+    "date": "2026-08-27",
+    "v": 16660.0
+   },
+   {
+    "date": "2026-08-28",
+    "v": 16850.0
+   },
+   {
+    "date": "2026-09-01",
+    "v": 16350.0
+   },
+   {
+    "date": "2026-09-02",
+    "v": 16530.0
+   },
+   {
+    "date": "2026-09-03",
+    "v": 16615.0
+   },
+   {
+    "date": "2026-09-04",
+    "v": 16690.0
+   },
+   {
+    "date": "2026-09-07",
+    "v": 16600.0
+   },
+   {
+    "date": "2026-09-08",
+    "v": 16675.0
+   },
+   {
+    "date": "2026-09-09",
+    "v": 16675.0
+   },
+   {
+    "date": "2026-09-10",
+    "v": 16630.0
+   },
+   {
+    "date": "2026-09-11",
+    "v": 16270.0
+   },
+   {
+    "date": "2026-09-14",
+    "v": 16205.0
+   },
+   {
+    "date": "2026-09-15",
+    "v": 16135.0
+   },
+   {
+    "date": "2026-09-16",
+    "v": 16090.0
+   },
+   {
+    "date": "2026-09-17",
+    "v": 16170.0
+   },
+   {
+    "date": "2026-09-18",
+    "v": 16055.0
+   },
+   {
+    "date": "2026-09-21",
+    "v": 16125.0
+   },
+   {
+    "date": "2026-09-22",
+    "v": 16410.0
+   },
+   {
+    "date": "2026-09-23",
+    "v": 16430.0
+   },
+   {
+    "date": "2026-09-24",
+    "v": 16320.0
+   },
+   {
+    "date": "2026-09-25",
+    "v": 16050.0
+   },
+   {
+    "date": "2026-09-28",
+    "v": 16050.0
+   },
+   {
+    "date": "2026-09-29",
+    "v": 15860.0
+   },
+   {
+    "date": "2026-09-30",
+    "v": 15860.0
+   },
+   {
+    "date": "2026-10-01",
+    "v": 15570.0
+   },
+   {
+    "date": "2026-10-02",
+    "v": 15435.0
+   },
+   {
+    "date": "2026-10-05",
+    "v": 15470.0
+   },
+   {
+    "date": "2026-10-06",
+    "v": 15530.0
+   },
+   {
+    "date": "2026-10-07",
+    "v": 15645.0
+   },
+   {
+    "date": "2026-10-08",
+    "v": 15415.0
+   },
+   {
+    "date": "2026-10-09",
+    "v": 15545.0
+   },
+   {
+    "date": "2026-10-12",
+    "v": 15515.0
+   },
+   {
+    "date": "2026-10-13",
+    "v": 15445.0
+   },
+   {
+    "date": "2026-10-14",
+    "v": 15475.0
+   },
+   {
+    "date": "2026-10-15",
+    "v": 14885.0
+   },
+   {
+    "date": "2026-10-16",
+    "v": 15170.0
+   },
+   {
+    "date": "2026-10-19",
+    "v": 15275.0
+   },
+   {
+    "date": "2026-10-20",
+    "v": 15350.0
+   },
+   {
+    "date": "2026-10-21",
+    "v": 15830.0
+   },
+   {
+    "date": "2026-10-22",
+    "v": 15935.0
+   },
+   {
+    "date": "2026-10-23",
+    "v": 15695.0
+   },
+   {
+    "date": "2026-10-26",
+    "v": 15535.0
+   },
+   {
+    "date": "2026-10-27",
+    "v": 15440.0
+   },
+   {
+    "date": "2026-10-28",
+    "v": 15580.0
+   },
+   {
+    "date": "2026-10-29",
+    "v": 15360.0
+   },
+   {
+    "date": "2026-10-30",
+    "v": 15240.0
+   },
+   {
+    "date": "2026-11-02",
+    "v": 15260.0
+   },
+   {
+    "date": "2026-11-03",
+    "v": 15200.0
+   },
+   {
+    "date": "2026-11-04",
+    "v": 15465.0
+   },
+   {
+    "date": "2026-11-05",
+    "v": 16100.0
+   },
+   {
+    "date": "2026-11-06",
+    "v": 16095.0
+   },
+   {
+    "date": "2026-11-09",
+    "v": 16190.0
+   },
+   {
+    "date": "2026-11-10",
+    "v": 15875.0
+   },
+   {
+    "date": "2026-11-11",
+    "v": 15930.0
+   },
+   {
+    "date": "2026-11-12",
+    "v": 16010.0
+   },
+   {
+    "date": "2026-11-13",
+    "v": 16025.0
+   },
+   {
+    "date": "2026-11-16",
+    "v": 15805.0
+   },
+   {
+    "date": "2026-11-17",
+    "v": 15790.0
+   },
+   {
+    "date": "2026-11-18",
+    "v": 15800.0
+   },
+   {
+    "date": "2026-11-19",
+    "v": 15425.0
+   },
+   {
+    "date": "2026-11-20",
+    "v": 15310.0
+   },
+   {
+    "date": "2026-11-23",
+    "v": 15215.0
+   },
+   {
+    "date": "2026-11-24",
+    "v": 15060.0
+   },
+   {
+    "date": "2026-11-25",
+    "v": 15035.0
+   },
+   {
+    "date": "2026-11-26",
+    "v": 15665.0
+   },
+   {
+    "date": "2026-11-27",
+    "v": 15745.0
+   },
+   {
+    "date": "2026-11-30",
+    "v": 15720.0
+   },
+   {
+    "date": "2026-12-01",
+    "v": 16030.0
+   },
+   {
+    "date": "2026-12-02",
+    "v": 15650.0
+   },
+   {
+    "date": "2026-12-03",
+    "v": 15625.0
+   },
+   {
+    "date": "2026-12-04",
+    "v": 15430.0
+   },
+   {
+    "date": "2026-12-07",
+    "v": 15270.0
+   },
+   {
+    "date": "2026-12-08",
+    "v": 15065.0
+   },
+   {
+    "date": "2026-12-09",
+    "v": 15160.0
+   },
+   {
+    "date": "2026-12-10",
+    "v": 15240.0
+   },
+   {
+    "date": "2026-12-11",
+    "v": 15025.0
+   },
+   {
+    "date": "2026-12-14",
+    "v": 14940.0
+   },
+   {
+    "date": "2026-12-15",
+    "v": 14830.0
+   },
+   {
+    "date": "2026-12-16",
+    "v": 14830.0
+   },
+   {
+    "date": "2026-12-17",
+    "v": 14925.0
+   },
+   {
+    "date": "2026-12-18",
+    "v": 14805.0
    }
   ],
   "dubai": [

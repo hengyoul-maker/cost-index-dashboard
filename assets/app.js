@@ -7,15 +7,16 @@
     { key: 'cu', name: '구리', unit: '달러/톤', dp: 0, color: 'var(--c-cu)', daily: 'copper' },
     { key: 'al', name: '알루미늄', unit: '달러/톤', dp: 0, color: 'var(--c-al)', daily: 'aluminum' },
     { key: 'oil', name: '국제유가(두바이)', unit: '달러/배럴', dp: 2, color: 'var(--c-oil)', daily: 'dubai' },
-    { key: 'wage', name: '내선전공 노임', unit: '원/일', dp: 0, color: 'var(--c-wage)', step: true },
+    { key: 'ni', name: '니켈', unit: '달러/톤', dp: 0, color: 'var(--c-ni)', daily: 'nickel' },
+    { key: 'fe', name: '철광석', unit: '달러/톤', dp: 2, color: 'var(--c-fe)' },
   ];
   const S = Object.fromEntries(SERIES.map((s) => [s.key, s]));
   const nm = (k) => k === 'ccci' && state.cat && state.cat !== '건설' ? `${S[k].name}(${state.cat})` : S[k].name;
   const state = { range: 0, base: '2020', visible: {}, cat: null, gran: 'month', split: true };
   // 나눠 보기 묶음: 움직임이 작은 국내 비용 지표·환율과 크게 출렁이는 국제 원자재를 따로 그립니다.
   const GROUPS = [
-    { box: 'chart-a', keys: ['ccci', 'cpi', 'wage', 'fx'] },
-    { box: 'chart-b', keys: ['cu', 'al', 'oil'] },
+    { box: 'chart-a', keys: ['ccci', 'cpi', 'fx'] },
+    { box: 'chart-b', keys: ['cu', 'al', 'ni', 'fe', 'oil'] },
   ];
   const $ = (id) => document.getElementById(id);
   const parse = d3.utcParse('%Y-%m');
@@ -52,20 +53,13 @@
     el('span', {}, val, raw ? el('span', { class: 'raw' }, raw) : null));
 
   // ---------- data ----------
-  // 노임단가는 1월·9월에 공표되어 다음 공표 전까지 그대로 적용되므로 월별로 이어 채웁니다.
-  function wageAt(month) {
-    const w = (DATA.wages || {})['내선전공'] || {};
-    let eff = null;
-    for (const m of Object.keys(w).sort()) if (m <= month) eff = m;
-    return eff ? { wage: w[eff], wage_eff: eff } : { wage: null, wage_eff: null };
-  }
   function prepare(d) {
     const cats = d.ccci_categories || {};
     const cv = state.cat && cats[state.cat] ? cats[state.cat].values : null;
     const r = d.monthly.map((m) => ({
       month: m.month,
       ccci: cv ? (cv[m.month] ?? null) : m.ccci, cpi: m.cpi, fx: m.usdkrw, cu: m.copper_usd, al: m.aluminum_usd, oil: m.oil_dubai,
-      ...wageAt(m.month),
+      ni: m.nickel_usd, fe: m.ironore_usd,
     }));
     // 아직 월평균이 공표되지 않은 달은 일별 시세의 평균(진행 중)으로 채웁니다.
     SERIES.filter((s) => s.daily).forEach((s) => {
@@ -75,7 +69,7 @@
       d3.groups(days, (p) => p.date.slice(0, 7)).forEach(([mon, list]) => {
         if (lastM && mon <= lastM) return;
         let row = r.find((x) => x.month === mon);
-        if (!row) { row = { month: mon, ...wageAt(mon) }; r.push(row); }
+        if (!row) { row = { month: mon }; r.push(row); }
         row[s.key] = d3.mean(list, (p) => p.v);
         row.mtd = row.mtd || {};
         row.mtd[s.key] = { n: list.length, to: list[list.length - 1].date };
@@ -104,8 +98,7 @@
     keys.forEach((k, i) => {
       const r = lastOf(k);
       let when = '';
-      if (k === 'wage') when = r ? `${r.wage_eff.slice(0, 4)}.${+r.wage_eff.slice(5)}월 적용` : '';
-      else if (r && r.mtd && r.mtd[k]) when = `${+r.month.slice(5)}월 ${+r.mtd[k].to.slice(8)}일까지 평균`;
+      if (r && r.mtd && r.mtd[k]) when = `${+r.month.slice(5)}월 ${+r.mtd[k].to.slice(8)}일까지 평균`;
       else if (r) when = `${+r.month.slice(5)}월`;
       lead.append(`${nm(k)} `, el('b', {}, pct(yoyOf(k, r))), when ? el('span', { class: 'when' }, `(${when})`) : '', i < keys.length - 1 ? ', ' : ' 움직였습니다.');
     });
@@ -124,7 +117,7 @@
       const spark = el('div');
       const card = el('div', { class: 'kpi', style: `--c:${S[k].color}` },
         el('div', { class: 'label' }, el('span', {}, S[k].name, k === 'ccci' && state.cat && state.cat !== '건설' ? el('span', { class: 'cat' }, state.cat) : null),
-          el('small', {}, r ? (k === 'wage' ? r.wage_eff.replace('-', '.') + ' 적용' : r.month.replace('-', '.')) : '', k === 'ccci' && r && r.month === DATA.ccci_provisional ? el('span', { class: 'prov' }, '잠정') : null)),
+          el('small', {}, r ? r.month.replace('-', '.') : '', k === 'ccci' && r && r.month === DATA.ccci_provisional ? el('span', { class: 'prov' }, '잠정') : null)),
         el('div', { class: 'val' }, fmt(k, r && r[k]), el('span', { class: 'unit' }, S[k].unit)),
         el('div', { class: 'chg ' + cls(y) }, (y > 0 ? '▲ ' : y < 0 ? '▼ ' : '') + pct(y), el('span', { class: 'sub' }, '전년 동월 대비'), el('span', { class: 'sub-s' }, '전년비')),
         spark);
@@ -276,7 +269,7 @@
     svg.append('g').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(6)).call((g) => g.select('.domain').remove());
     if (y.domain()[0] <= 100 && y.domain()[1] >= 100) svg.append('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y(100)).attr('y2', y(100)).style('stroke', 'var(--muted)').attr('stroke-dasharray', '3 4').style('opacity', .6);
     const paths = svg.append('g').selectAll('path').data(ks).join('path')
-      .attr('d', (k) => d3.line().curve(S[k].step && !half ? d3.curveStepAfter : d3.curveLinear).defined((o) => o[k] != null).x((o) => x(parse(o.month))).y((o) => y(o[k]))(idx))
+      .attr('d', (k) => d3.line().defined((o) => o[k] != null).x((o) => x(parse(o.month))).y((o) => y(o[k]))(idx))
       .attr('fill', 'none').style('stroke', (k) => S[k].color).attr('stroke-width', 2.2).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
     if (half) {
       const pts = idx.flatMap((o) => ks.filter((k) => o[k] != null).map((k) => ({ o, k })));
@@ -325,14 +318,16 @@
     const years = [...by.keys()].sort();
     const out = [];
     for (let i = 1; i < years.length; i++) {
-      const cur = by.get(years[i]);
-      const ms = new Set(cur.map((r) => r.month.slice(5)));
-      const prev = by.get(years[i - 1]).filter((r) => ms.has(r.month.slice(5)));
-      const o = { label: years[i] + (cur.length < 12 ? `(~${cur.length}월)` : '') };
+      const cur = by.get(years[i]), prevYear = by.get(years[i - 1]);
+      // 지표마다 공표된 달이 달라, 올해 값이 있는 달과 같은 달의 전년 평균끼리 비교합니다.
+      const partial = cur.length < 12 || cur.some((r) => r.mtd);
+      const o = { label: years[i] + (partial ? '(진행 중)' : '') };
       keys.forEach((k) => {
-        const a = d3.mean(cur.filter((r) => r[k] != null), (r) => r[k]);
-        const b = d3.mean(prev.filter((r) => r[k] != null), (r) => r[k]);
-        o[k] = a != null && b ? (a / b - 1) * 100 : null;
+        const c = cur.filter((r) => r[k] != null);
+        const ms = new Set(c.map((r) => r.month.slice(5)));
+        const p = prevYear.filter((r) => r[k] != null && ms.has(r.month.slice(5)));
+        const a = d3.mean(c, (r) => r[k]), b = d3.mean(p, (r) => r[k]);
+        o[k] = c.length && p.length === c.length ? (a / b - 1) * 100 : null;
       });
       out.push(o);
     }
