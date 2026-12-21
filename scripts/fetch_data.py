@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """공공 API에서 지표를 받아 data/data.json 을 만듭니다.
 
-- 한국은행 ECOS: 소비자물가지수, 원/달러 환율(월평균·일별), 구리·알루미늄·니켈·철광석 가격, 두바이유
+- 한국은행 ECOS: 소비자물가지수, 원/달러 환율(월평균·일별), 구리·알루미늄·철광석 가격, 두바이유, D램 수출물가지수
 - 한국건설기술연구원(cost.kict.re.kr) 자료실: 건설공사비지수 통계표 엑셀 (인증키 불필요)
 - 위가 실패하면 KOSIS (KOSIS_API_KEY 가 있을 때만)
 - data/manual/construction.csv 가 있으면 그 파일을 가장 먼저 씁니다.
-- 일별 시세: LME 구리·알루미늄·니켈 현금결제가(Westmetall), 두바이유(한국석유공사 오피넷), 원/달러(ECOS),
+- 일별 시세: LME 구리·알루미늄 현금결제가(Westmetall), 두바이유(한국석유공사 오피넷), 원/달러(ECOS),
   철광석 CME 선물 62% Fe(Yahoo Finance 차트 API)
 
 환경변수
@@ -216,7 +216,7 @@ def main():
     cu = ecos(e["copper"]["stat"], "M", START, end_m, *e["copper"]["items"])
     oil = ecos(e["oil"]["stat"], "M", START, end_m, *e["oil"]["items"])
     al = ecos(e["aluminum"]["stat"], "M", START, end_m, *e["aluminum"]["items"])
-    ni = ecos(e["nickel"]["stat"], "M", START, end_m, *e["nickel"]["items"])
+    dram = ecos(e["dram"]["stat"], "M", START, end_m, *e["dram"]["items"])
     fe = ecos(e["ironore"]["stat"], "M", START, end_m, *e["ironore"]["items"])
     d0 = today - dt.timedelta(days=CONFIG.get("daily_days", 150))
     fx_d = ecos(e["usdkrw_d"]["stat"], "D", d0.strftime("%Y%m%d"), today.strftime("%Y%m%d"), *e["usdkrw_d"]["items"])
@@ -229,7 +229,6 @@ def main():
     daily = {"usdkrw": fx_d}
     for key, fn in (("copper", lambda: westmetall_daily("LME_Cu_cash")),
                     ("aluminum", lambda: westmetall_daily("LME_Al_cash")),
-                    ("nickel", lambda: westmetall_daily("LME_Ni_cash")),
                     ("ironore", lambda: yahoo_daily("TIO=F")),
                     ("dubai", lambda: opinet_dubai(d0, today))):
         try:
@@ -268,12 +267,12 @@ def main():
         ccci_src = prev.get("sources", {}).get("ccci")
     ccci = next(iter(cats.values()))["values"] if cats else {}
 
-    months = sorted(set(cpi) | set(fx) | set(cu) | set(oil) | set(al) | set(ni) | set(fe) | set(ccci))
+    months = sorted(set(cpi) | set(fx) | set(cu) | set(oil) | set(al) | set(dram) | set(fe) | set(ccci))
     monthly = []
     for m in months:
         monthly.append({
             "month": f"{m[:4]}-{m[4:6]}",
-            "cpi": cpi.get(m), "usdkrw": fx.get(m), "copper_usd": cu.get(m), "oil_dubai": oil.get(m), "aluminum_usd": al.get(m), "nickel_usd": ni.get(m), "ironore_usd": fe.get(m), "ccci": ccci.get(m),
+            "cpi": cpi.get(m), "usdkrw": fx.get(m), "copper_usd": cu.get(m), "oil_dubai": oil.get(m), "aluminum_usd": al.get(m), "dram": dram.get(m), "ironore_usd": fe.get(m), "ccci": ccci.get(m),
         })
     data = {
         "updated_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -282,9 +281,8 @@ def main():
             "usdkrw": "한국은행 ECOS 731Y004 원/미국달러 매매기준율 월평균",
             "usdkrw_daily": "한국은행 ECOS 731Y001 원/미국달러 매매기준율 일별",
             "aluminum_usd": "한국은행 ECOS 902Y003 국제상품가격 알루미늄 (달러/톤)",
-            "nickel_usd": "한국은행 ECOS 902Y003 국제상품가격 니켈 (달러/톤)",
+            "dram": "한국은행 ECOS 402Y016 수출물가지수(품목별) DRAM, 달러기준 (2020=100)",
             "ironore_usd": "한국은행 ECOS 902Y003 국제상품가격 철광석 (달러/톤)",
-            "nickel_daily": "LME 니켈 현금결제가 (Westmetall 게재, 달러/톤)",
             "ironore_daily": "CME 철광석 선물 62% Fe CFR China (Yahoo Finance, 달러/톤)",
             "copper_daily": "LME 구리 현금결제가 (Westmetall 게재, 달러/톤)",
             "aluminum_daily": "LME 알루미늄 현금결제가 (Westmetall 게재, 달러/톤)",

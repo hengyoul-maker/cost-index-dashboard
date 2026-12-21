@@ -1,13 +1,13 @@
 (() => {
   'use strict';
   const SERIES = [
-    { key: 'ccci', name: '건설공사비지수', unit: '2020=100', dp: 2, color: 'var(--c-ccci)' },
-    { key: 'cpi', name: '소비자물가', unit: '2020=100', dp: 2, color: 'var(--c-cpi)' },
-    { key: 'fx', name: '원/달러 환율', unit: '원', dp: 1, color: 'var(--c-fx)', daily: 'usdkrw' },
+    { key: 'ccci', name: '건설공사비지수', short: '공사비', unit: '2020=100', dp: 2, color: 'var(--c-ccci)' },
+    { key: 'cpi', name: '소비자물가', short: '물가', unit: '2020=100', dp: 2, color: 'var(--c-cpi)' },
+    { key: 'fx', name: '원/달러 환율', short: '환율', unit: '원', dp: 1, color: 'var(--c-fx)', daily: 'usdkrw' },
     { key: 'cu', name: '구리', unit: '달러/톤', dp: 0, color: 'var(--c-cu)', daily: 'copper' },
     { key: 'al', name: '알루미늄', unit: '달러/톤', dp: 0, color: 'var(--c-al)', daily: 'aluminum' },
-    { key: 'oil', name: '국제유가(두바이)', unit: '달러/배럴', dp: 2, color: 'var(--c-oil)', daily: 'dubai' },
-    { key: 'ni', name: '니켈', unit: '달러/톤', dp: 0, color: 'var(--c-ni)', daily: 'nickel' },
+    { key: 'oil', name: '국제유가(두바이)', short: '유가', unit: '달러/배럴', dp: 2, color: 'var(--c-oil)', daily: 'dubai' },
+    { key: 'dram', name: 'D램(수출물가)', short: 'D램', unit: '2020=100', dp: 1, color: 'var(--c-ni)' },
     // 철광석 일별은 CME 선물이라 월평균(현물)과 수준이 달라, 월별 차트의 '진행 중' 값에는 쓰지 않습니다(noMtd).
     { key: 'fe', name: '철광석', unit: '달러/톤', dp: 2, color: 'var(--c-fe)', daily: 'ironore', noMtd: true },
   ];
@@ -18,7 +18,7 @@
   const GROUPS = [
     { box: 'chart-a', keys: ['cpi', 'ccci'] },
     { box: 'chart-b', keys: ['fx', 'oil', 'cu', 'al'] },
-    { box: 'chart-c', keys: ['fe', 'ni'] },
+    { box: 'chart-c', keys: ['fe', 'dram'] },
   ];
   const $ = (id) => document.getElementById(id);
   const parse = d3.utcParse('%Y-%m');
@@ -61,7 +61,7 @@
     const r = d.monthly.map((m) => ({
       month: m.month,
       ccci: cv ? (cv[m.month] ?? null) : m.ccci, cpi: m.cpi, fx: m.usdkrw, cu: m.copper_usd, al: m.aluminum_usd, oil: m.oil_dubai,
-      ni: m.nickel_usd, fe: m.ironore_usd,
+      dram: m.dram, fe: m.ironore_usd,
     }));
     // 아직 월평균이 공표되지 않은 달은 일별 시세의 평균(진행 중)으로 채웁니다.
     SERIES.filter((s) => s.daily && !s.noMtd).forEach((s) => {
@@ -221,6 +221,7 @@
       ? '각 지표를 2020년 평균 = 100으로 맞춰 비교합니다.'
       : '선택한 기간의 첫 달 = 100으로 맞춰, 그 이후 얼마나 올랐는지 비교합니다.')
       + (state.log ? ' 세로축은 로그 눈금이라 같은 높이 차이가 같은 비율의 변화(예: +10%)를 뜻합니다.' : '')
+      + ' 선 끝의 숫자는 화면에 보이는 기간의 처음 대비 상승률입니다.'
       + (state.split ? ' 성격이 비슷한 지표끼리 세 묶음으로 나눠 그리며, 차트마다 세로축 범위가 다릅니다.' : '')
       + (state.gran === 'half' ? ' 반기 보기는 1~6월·7~12월 평균이며, 속이 빈 점은 아직 6개월이 다 차지 않은 반기입니다.' : '');
   }
@@ -274,7 +275,7 @@
       y = d3.scaleLinear().domain([lo, hi]).nice();
     }
     const yTicks = logTicks(y, 6);
-    const M = { t: 12, r: 18, b: 28, l: 44 };
+    const M = { t: 12, r: W < 520 ? 66 : 104, b: 28, l: 44 };
     const x = d3.scaleUtc().domain(d3.extent(idx, (o) => parse(o.month))).range([M.l, W - M.r]);
     y.range([H - M.b, M.t]);
     const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
@@ -309,12 +310,32 @@
     const endDots = svg.append('g').selectAll('circle').data(ks).join('circle')
       .each(function (k) { let o = null; for (let i = idx.length - 1; i >= 0; i--) if (idx[i][k] != null) { o = idx[i]; break; } if (o) d3.select(this).attr('cx', x(parse(o.month))).attr('cy', y(o[k])); })
       .attr('r', (k) => { if (half) return 0; const o = [...idx].reverse().find((q) => q[k] != null); return o && o.raw.mtd && o.raw.mtd[k] ? 0 : 3.5; }).style('fill', (k) => S[k].color);
+    // 선 끝에 지표 이름과, 화면에 보이는 기간의 처음 대비 상승률을 적습니다. 겹치면 위아래로 벌려 놓습니다.
+    const ends = ks.map((k) => {
+      const have = idx.filter((o) => o[k] != null);
+      if (have.length < 2) return null;
+      const a = have[0].raw[k], b = have[have.length - 1].raw[k];
+      return { k, y: y(have[have.length - 1][k]), pct: (b / a - 1) * 100 };
+    }).filter(Boolean).sort((p, q) => p.y - q.y);
+    const narrow = W < 520, gap = narrow ? 27 : 15;
+    ends.forEach((e, i) => { e.ly = i ? Math.max(e.y, ends[i - 1].ly + gap) : Math.max(e.y, M.t + (narrow ? 10 : 4)); });
+    for (let i = ends.length - 1; i >= 0; i--) {
+      const lim = i === ends.length - 1 ? H - M.b - (narrow ? 12 : 2) : ends[i + 1].ly - gap;
+      if (ends[i].ly > lim) ends[i].ly = lim;
+    }
+    const labs = svg.append('g').attr('class', 'end-labels').selectAll('text').data(ends).join('text')
+      .attr('x', W - M.r + 10).attr('y', (e) => e.ly).attr('dy', narrow ? '-0.2em' : '0.35em')
+      .style('fill', (e) => S[e.k].color).style('font-size', '11.5px').style('font-weight', 600);
+    labs.append('tspan').text((e) => S[e.k].short || S[e.k].name);
+    (narrow ? labs.append('tspan').attr('x', W - M.r + 10).attr('dy', '1.15em') : labs.append('tspan').attr('dx', 4)).style('font-weight', 700)
+      .text((e) => (e.pct >= 0 ? '+' : '−') + Math.abs(e.pct).toFixed(Math.abs(e.pct) < 10 ? 1 : 0) + '%');
     if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       paths.each(function () { const L = this.getTotalLength(); d3.select(this).attr('stroke-dasharray', `${L} ${L}`).attr('stroke-dashoffset', L).transition().duration(900).ease(d3.easeCubicOut).attr('stroke-dashoffset', 0).on('end', function () { d3.select(this).attr('stroke-dasharray', null); }); });
     }
     hls[slot] = (hk) => {
       paths.style('opacity', (k) => !hk || k === hk ? 1 : 0.18).attr('stroke-width', (k) => k === hk ? 3.2 : 2.2);
       endDots.style('opacity', (k) => !hk || k === hk ? 1 : 0.18);
+      labs.style('opacity', (e) => !hk || e.k === hk ? 1 : 0.25);
     };
     const hl = svg.append('line').attr('y1', M.t).attr('y2', H - M.b).style('stroke', 'var(--muted)').style('opacity', 0);
     const dots = svg.append('g').selectAll('circle').data(ks).join('circle').attr('r', 4.5).style('fill', 'var(--panel)').style('stroke', (k) => S[k].color).attr('stroke-width', 2).style('opacity', 0);
