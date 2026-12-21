@@ -8,15 +8,17 @@
     { key: 'al', name: '알루미늄', unit: '달러/톤', dp: 0, color: 'var(--c-al)', daily: 'aluminum' },
     { key: 'oil', name: '국제유가(두바이)', unit: '달러/배럴', dp: 2, color: 'var(--c-oil)', daily: 'dubai' },
     { key: 'ni', name: '니켈', unit: '달러/톤', dp: 0, color: 'var(--c-ni)', daily: 'nickel' },
-    { key: 'fe', name: '철광석', unit: '달러/톤', dp: 2, color: 'var(--c-fe)' },
+    // 철광석 일별은 CME 선물이라 월평균(현물)과 수준이 달라, 월별 차트의 '진행 중' 값에는 쓰지 않습니다(noMtd).
+    { key: 'fe', name: '철광석', unit: '달러/톤', dp: 2, color: 'var(--c-fe)', daily: 'ironore', noMtd: true },
   ];
   const S = Object.fromEntries(SERIES.map((s) => [s.key, s]));
   const nm = (k) => k === 'ccci' && state.cat && state.cat !== '건설' ? `${S[k].name}(${state.cat})` : S[k].name;
   const state = { range: 0, base: '2020', visible: {}, cat: null, gran: 'month', split: true };
   // 나눠 보기 묶음: 움직임이 작은 국내 비용 지표·환율과 크게 출렁이는 국제 원자재를 따로 그립니다.
   const GROUPS = [
-    { box: 'chart-a', keys: ['ccci', 'cpi', 'fx'] },
-    { box: 'chart-b', keys: ['cu', 'al', 'ni', 'fe', 'oil'] },
+    { box: 'chart-a', keys: ['cpi', 'ccci'] },
+    { box: 'chart-b', keys: ['fx', 'oil', 'cu', 'al'] },
+    { box: 'chart-c', keys: ['fe', 'ni'] },
   ];
   const $ = (id) => document.getElementById(id);
   const parse = d3.utcParse('%Y-%m');
@@ -62,7 +64,7 @@
       ni: m.nickel_usd, fe: m.ironore_usd,
     }));
     // 아직 월평균이 공표되지 않은 달은 일별 시세의 평균(진행 중)으로 채웁니다.
-    SERIES.filter((s) => s.daily).forEach((s) => {
+    SERIES.filter((s) => s.daily && !s.noMtd).forEach((s) => {
       const days = (d.daily || {})[s.daily] || [];
       let lastM = null;
       r.forEach((x) => { if (x[s.key] != null) lastM = x.month; });
@@ -147,12 +149,13 @@
     const d = dailyOf(k), last = d[d.length - 1], prev = d[d.length - 2];
     const ch = prev ? (last.v / prev.v - 1) * 100 : null;
     const mon = last.date.slice(0, 7), mList = d.filter((p) => p.date.startsWith(mon));
-    const pm = rows.find((r) => r.month === prevMonth(mon));
+    // 이번 달 평균은 같은 출처의 지난달 일별 평균과 비교합니다(출처가 달라 생기는 차이를 피함).
+    const pList = d.filter((p) => p.date.startsWith(prevMonth(mon)));
     const mAvg = d3.mean(mList, (p) => p.v);
-    const mChg = pm && pm[k] != null ? (mAvg / pm[k] - 1) * 100 : null;
+    const mChg = pList.length ? (mAvg / d3.mean(pList, (p) => p.v) - 1) * 100 : null;
     const spark = el('div');
     const card = el('div', { class: 'kpi', style: `--c:${S[k].color}` },
-      el('div', { class: 'label' }, el('span', {}, S[k].name), el('small', {}, md(last.date), el('span', { class: 'prov live' }, '일별'))),
+      el('div', { class: 'label' }, el('span', {}, S[k].name), el('small', {}, md(last.date), el('span', { class: 'prov live' }, k === 'fe' ? '선물' : '일별'))),
       el('div', { class: 'val' }, fmt(k, last.v), el('span', { class: 'unit' }, S[k].unit)),
       el('div', { class: 'chg ' + cls(ch) }, (ch > 0 ? '▲ ' : ch < 0 ? '▼ ' : '') + pct(ch), el('span', { class: 'sub' }, '전 거래일 대비'), el('span', { class: 'sub-s' }, '전일비')),
       el('div', { class: 'mtd' }, `${+mon.slice(5)}월 평균 `, el('b', {}, fmt(k, mAvg)), mChg == null ? '' : el('span', { class: cls(mChg) }, ` (전월 ${pct(mChg)})`)),
@@ -217,7 +220,7 @@
     $('trend-desc').textContent = (state.base === '2020'
       ? '각 지표를 2020년 평균 = 100으로 맞춰 비교합니다.'
       : '선택한 기간의 첫 달 = 100으로 맞춰, 그 이후 얼마나 올랐는지 비교합니다.')
-      + (state.split ? ' 움직임 폭이 달라 두 묶음으로 나눠 그리며, 차트마다 세로축 범위가 다릅니다.' : '')
+      + (state.split ? ' 성격이 비슷한 지표끼리 세 묶음으로 나눠 그리며, 차트마다 세로축 범위가 다릅니다.' : '')
       + (state.gran === 'half' ? ' 반기 보기는 1~6월·7~12월 평균이며, 속이 빈 점은 아직 6개월이 다 차지 않은 반기입니다.' : '');
   }
 

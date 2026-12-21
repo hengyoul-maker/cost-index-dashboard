@@ -5,7 +5,8 @@
 - 한국건설기술연구원(cost.kict.re.kr) 자료실: 건설공사비지수 통계표 엑셀 (인증키 불필요)
 - 위가 실패하면 KOSIS (KOSIS_API_KEY 가 있을 때만)
 - data/manual/construction.csv 가 있으면 그 파일을 가장 먼저 씁니다.
-- 일별 시세: LME 구리·알루미늄·니켈 현금결제가(Westmetall), 두바이유(한국석유공사 오피넷), 원/달러(ECOS)
+- 일별 시세: LME 구리·알루미늄·니켈 현금결제가(Westmetall), 두바이유(한국석유공사 오피넷), 원/달러(ECOS),
+  철광석 CME 선물 62% Fe(Yahoo Finance 차트 API)
 
 환경변수
   ECOS_API_KEY   한국은행 ECOS 인증키 (없으면 'sample' 키로 10건씩 나눠 받음)
@@ -136,6 +137,17 @@ def westmetall_daily(field):
     return out
 
 
+def yahoo_daily(symbol, rng="6mo"):
+    """Yahoo Finance 차트 API의 일별 종가. 철광석은 공개 현물 일별 시세가 없어 CME 선물(TIO=F)을 씁니다."""
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range={rng}&interval=1d"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        res = json.loads(r.read().decode("utf-8"))["chart"]["result"][0]
+    closes = res["indicators"]["quote"][0]["close"]
+    return {dt.datetime.fromtimestamp(t, dt.timezone.utc).date().isoformat(): round(v, 2)
+            for t, v in zip(res["timestamp"], closes) if v is not None}
+
+
 def opinet_dubai(start, end):
     """한국석유공사 오피넷 국제유가(달러/배럴) 일별 CSV에서 두바이유만."""
     form = {
@@ -218,6 +230,7 @@ def main():
     for key, fn in (("copper", lambda: westmetall_daily("LME_Cu_cash")),
                     ("aluminum", lambda: westmetall_daily("LME_Al_cash")),
                     ("nickel", lambda: westmetall_daily("LME_Ni_cash")),
+                    ("ironore", lambda: yahoo_daily("TIO=F")),
                     ("dubai", lambda: opinet_dubai(d0, today))):
         try:
             got = fn()
@@ -272,6 +285,7 @@ def main():
             "nickel_usd": "한국은행 ECOS 902Y003 국제상품가격 니켈 (달러/톤)",
             "ironore_usd": "한국은행 ECOS 902Y003 국제상품가격 철광석 (달러/톤)",
             "nickel_daily": "LME 니켈 현금결제가 (Westmetall 게재, 달러/톤)",
+            "ironore_daily": "CME 철광석 선물 62% Fe CFR China (Yahoo Finance, 달러/톤)",
             "copper_daily": "LME 구리 현금결제가 (Westmetall 게재, 달러/톤)",
             "aluminum_daily": "LME 알루미늄 현금결제가 (Westmetall 게재, 달러/톤)",
             "dubai_daily": "한국석유공사 오피넷 국제유가 두바이유 (달러/배럴)",

@@ -58,12 +58,16 @@
       <div class="legend" id="legend" role="group" aria-label="지표 표시"></div>
       <div id="panels">
         <div class="panel">
-          <h3 class="panel-t">건설·물가·환율 <span>공사비지수 · 소비자물가 · 원/달러 환율</span></h3>
+          <h3 class="panel-t">건설·물가 <span>소비자물가 · 건설공사비지수</span></h3>
           <div class="chart mid" id="chart-a"></div>
         </div>
         <div class="panel">
-          <h3 class="panel-t">국제 원자재 <span>구리 · 알루미늄 · 니켈 · 철광석 · 국제유가(두바이)</span></h3>
+          <h3 class="panel-t">환율·유가·비철금속 <span>원/달러 환율 · 국제유가(두바이) · 구리 · 알루미늄</span></h3>
           <div class="chart mid" id="chart-b"></div>
+        </div>
+        <div class="panel">
+          <h3 class="panel-t">철광석·니켈 <span>철광석 · 니켈</span></h3>
+          <div class="chart mid" id="chart-c"></div>
         </div>
       </div>
       <div class="chart" id="main-chart" hidden></div>
@@ -78,12 +82,13 @@
       </section>
       <section class="card" id="fx-daily">
         <h2>일별 시세</h2>
-        <p class="desc">최근 약 5개월, 거래일마다 갱신. 환율은 매매기준율, 구리·알루미늄·니켈은 LME 현금결제가, 두바이유는 오피넷 기준입니다.</p>
+        <p class="desc">최근 약 5개월, 거래일마다 갱신. 환율은 매매기준율, 구리·알루미늄·니켈은 LME 현금결제가, 두바이유는 오피넷, 철광석은 CME 선물(62% Fe) 기준입니다.</p>
         <div class="seg small" role="group" aria-label="일별 시세 지표" id="dsel">
           <button type="button" data-k="fx" aria-pressed="true">환율</button>
           <button type="button" data-k="cu" aria-pressed="false">구리</button>
           <button type="button" data-k="al" aria-pressed="false">알루미늄</button>
           <button type="button" data-k="ni" aria-pressed="false">니켈</button>
+          <button type="button" data-k="fe" aria-pressed="false">철광석</button>
           <button type="button" data-k="oil" aria-pressed="false">두바이유</button>
         </div>
         <div class="fx-now"><span id="fx-now">—</span><span class="unit" id="fx-unit">원</span> <span id="fx-now-chg" class="chg"></span></div>

@@ -11,7 +11,7 @@ GitHub Actions가 매일 아침 공공 API에서 자료를 받아 `data/data.jso
 | 소비자물가지수 총지수 (2020=100) | 한국은행 ECOS 901Y009 | 월 |
 | 원/달러 환율 (매매기준율, 월평균·일별) | 한국은행 ECOS 731Y004, 731Y001 | 월 · 영업일 |
 | 구리·알루미늄·니켈 (달러/톤) | 월: 한국은행 ECOS 902Y003 / 일: LME 현금결제가([Westmetall](https://www.westmetall.com/en/markdaten.php)) | 월 · 거래일 |
-| 철광석 (달러/톤) | 한국은행 ECOS 902Y003 (일별 공개 시세 없음) | 월 |
+| 철광석 (달러/톤) | 월: 한국은행 ECOS 902Y003 / 일: CME 철광석 선물 62% Fe (Yahoo Finance, 현물 월평균보다 2~3% 낮게 나옴) | 월 · 거래일 |
 | 국제유가 두바이유 (달러/배럴) | 월: 한국은행 ECOS 902Y003 / 일: 한국석유공사 [오피넷](https://www.opinet.co.kr/glopcoilSelect.do) | 월 · 거래일 |
 
 ## 처음 한 번 설정
