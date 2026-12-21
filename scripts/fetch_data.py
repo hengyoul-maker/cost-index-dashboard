@@ -5,6 +5,7 @@
 - 한국건설기술연구원(cost.kict.re.kr) 자료실: 건설공사비지수 통계표 엑셀 (인증키 불필요)
 - 위가 실패하면 KOSIS (KOSIS_API_KEY 가 있을 때만)
 - data/manual/construction.csv 가 있으면 그 파일을 가장 먼저 씁니다.
+- 일별 시세: LME 구리·알루미늄 현금결제가(Westmetall), 두바이유(한국석유공사 오피넷), 원/달러(ECOS)
 - 대한건설협회(www.cak.or.kr) 건설업 임금실태조사 보고서: 내선전공 등 직종별 노임단가 (연 2회, 1월·9월 적용)
 
 환경변수
@@ -230,6 +231,38 @@ def cak_wages(prev):
     return {job: dict(sorted(v.items())) for job, v in out.items()}
 
 
+def westmetall_daily(field):
+    """LME 현금결제가(Cash-Settlement, 달러/톤) 일별 표. 올해 거래일 전체가 나옵니다."""
+    html = http_text(f"https://www.westmetall.com/en/markdaten.php?action=table&field={field}")
+    out = {}
+    for d, cash in re.findall(r"<tr>\s*<td[^>]*>([^<]+)</td>\s*<td[^>]*>([^<]+)</td>", html):
+        try:
+            out[dt.datetime.strptime(d.strip(), "%d. %B %Y").date().isoformat()] = float(cash.replace(",", ""))
+        except ValueError:
+            pass
+    return out
+
+
+def opinet_dubai(start, end):
+    """한국석유공사 오피넷 국제유가(달러/배럴) 일별 CSV에서 두바이유만."""
+    form = {
+        "TERM": "D", "STA_Y": start.strftime("%Y"), "STA_M": start.strftime("%m"), "STA_D": start.strftime("%d"),
+        "END_Y": end.strftime("%Y"), "END_M": end.strftime("%m"), "END_D": end.strftime("%d"),
+        "OILSRTCD1": "001", "OILSRTCD2": "", "OILSRTCD3": "", "OILSRTCD": "001",
+        "STDDATE": start.strftime("%Y%m%d"), "ENDDATE": end.strftime("%Y%m%d"), "SEL_DIV": "div_dar",
+    }
+    req = urllib.request.Request("https://www.opinet.co.kr/glopcoil_csv.do", data=urllib.parse.urlencode(form).encode(),
+                                 headers={"User-Agent": "cost-index-site/1.0"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        text = r.read().decode("cp949", "ignore")
+    out = {}
+    for row in csv.reader(io.StringIO(text)):
+        m = re.match(r"(\d{2})년(\d{2})월(\d{2})일", row[0].strip()) if row else None
+        if m and len(row) > 1 and row[1].strip():
+            out[f"20{m.group(1)}-{m.group(2)}-{m.group(3)}"] = float(row[1])
+    return out
+
+
 def kosis_ccci():
     """KOSIS 건설공사비지수. 설정은 scripts/config.json 의 kosis 항목."""
     if os.path.exists(MANUAL_CCCI):
@@ -277,8 +310,32 @@ def main():
     fx = ecos(e["usdkrw_m"]["stat"], "M", START, end_m, *e["usdkrw_m"]["items"])
     cu = ecos(e["copper"]["stat"], "M", START, end_m, *e["copper"]["items"])
     oil = ecos(e["oil"]["stat"], "M", START, end_m, *e["oil"]["items"])
-    d_start = (today - dt.timedelta(days=120)).strftime("%Y%m%d")
-    fx_d = ecos(e["usdkrw_d"]["stat"], "D", d_start, today.strftime("%Y%m%d"), *e["usdkrw_d"]["items"])
+    al = ecos(e["aluminum"]["stat"], "M", START, end_m, *e["aluminum"]["items"])
+    d0 = today - dt.timedelta(days=CONFIG.get("daily_days", 150))
+    fx_d = ecos(e["usdkrw_d"]["stat"], "D", d0.strftime("%Y%m%d"), today.strftime("%Y%m%d"), *e["usdkrw_d"]["items"])
+    fx_d = {f"{k[:4]}-{k[4:6]}-{k[6:]}": v for k, v in fx_d.items()}
+
+    # 일별 시세: 하나가 실패해도 나머지는 갱신하고, 실패한 것은 직전 값을 유지합니다.
+    prev_daily = {}
+    if os.path.exists(OUT):
+        prev_daily = json.load(open(OUT, encoding="utf-8")).get("daily") or {}
+    daily = {"usdkrw": fx_d}
+    for key, fn in (("copper", lambda: westmetall_daily("LME_Cu_cash")),
+                    ("aluminum", lambda: westmetall_daily("LME_Al_cash")),
+                    ("dubai", lambda: opinet_dubai(d0, today))):
+        try:
+            got = fn()
+            if not got:
+                raise RuntimeError("빈 응답")
+            merged = {r["date"]: r["v"] for r in prev_daily.get(key, [])}
+            merged.update(got)
+            daily[key] = merged
+            print(f"일별 {key}: {len(got)}일, 최근 {max(got)}")
+        except Exception as ex:  # noqa: BLE001
+            print(f"경고: 일별 {key} 실패 - {ex}", file=sys.stderr)
+            daily[key] = {r["date"]: r["v"] for r in prev_daily.get(key, [])}
+    cut = d0.isoformat()
+    daily = {k: [{"date": d, "v": v} for d, v in sorted(vals.items()) if d >= cut] for k, vals in daily.items()}
     print(f"ECOS: 소비자물가 {len(cpi)} · 환율 {len(fx)} · 구리 {len(cu)} · 유가 {len(oil)} · 일별환율 {len(fx_d)}")
 
     cats, provisional, ccci_src = {}, None, None
@@ -311,12 +368,12 @@ def main():
         print(f"경고: 노임단가 실패 - {ex}", file=sys.stderr)
         wages = prev_wages or {}
 
-    months = sorted(set(cpi) | set(fx) | set(cu) | set(oil) | set(ccci))
+    months = sorted(set(cpi) | set(fx) | set(cu) | set(oil) | set(al) | set(ccci))
     monthly = []
     for m in months:
         monthly.append({
             "month": f"{m[:4]}-{m[4:6]}",
-            "cpi": cpi.get(m), "usdkrw": fx.get(m), "copper_usd": cu.get(m), "oil_dubai": oil.get(m), "ccci": ccci.get(m),
+            "cpi": cpi.get(m), "usdkrw": fx.get(m), "copper_usd": cu.get(m), "oil_dubai": oil.get(m), "aluminum_usd": al.get(m), "ccci": ccci.get(m),
         })
     data = {
         "updated_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -324,6 +381,10 @@ def main():
             "cpi": "한국은행 ECOS 901Y009 소비자물가지수 총지수 (2020=100)",
             "usdkrw": "한국은행 ECOS 731Y004 원/미국달러 매매기준율 월평균",
             "usdkrw_daily": "한국은행 ECOS 731Y001 원/미국달러 매매기준율 일별",
+            "aluminum_usd": "한국은행 ECOS 902Y003 국제상품가격 알루미늄 (달러/톤)",
+            "copper_daily": "LME 구리 현금결제가 (Westmetall 게재, 달러/톤)",
+            "aluminum_daily": "LME 알루미늄 현금결제가 (Westmetall 게재, 달러/톤)",
+            "dubai_daily": "한국석유공사 오피넷 국제유가 두바이유 (달러/배럴)",
             "copper_usd": "한국은행 ECOS 902Y003 국제상품가격 구리 (달러/톤)",
             "oil_dubai": "한국은행 ECOS 902Y003 국제상품가격 두바이유 (달러/배럴)",
             "wages": "대한건설협회 건설업 임금실태조사 (직종별 평균임금, 1월·9월 적용)",
@@ -336,7 +397,7 @@ def main():
         },
         "ccci_provisional": f"{provisional[:4]}-{provisional[4:]}" if provisional else None,
         "wages": wages,
-        "daily_fx": [{"date": f"{d[:4]}-{d[4:6]}-{d[6:]}", "usdkrw": v} for d, v in sorted(fx_d.items())],
+        "daily": daily,
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f:
