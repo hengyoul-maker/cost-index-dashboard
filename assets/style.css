@@ -96,6 +96,12 @@ button:focus-visible { outline: 2px solid var(--brand-2); outline-offset: 2px; }
 
 .chart { position: relative; width: 100%; min-height: 360px; }
 .chart.short { min-height: 260px; }
+.chart.mid { min-height: 230px; }
+#panels { display: flex; flex-direction: column; gap: 18px; }
+.panel { border-top: 1px solid var(--line); padding-top: 12px; }
+.panel-t { font-size: 14px; margin: 0 0 4px; font-weight: 700; }
+.panel-t span { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 6px; }
+[hidden] { display: none !important; }
 .chart svg { display: block; width: 100%; overflow: visible; }
 .chart .tick text { fill: var(--muted); font-size: 12px; font-family: inherit; }
 .chart .domain { stroke: var(--line); }

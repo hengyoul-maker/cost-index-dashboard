@@ -42,6 +42,10 @@
           <button type="button" data-range="36" aria-pressed="false">3년</button>
           <button type="button" data-range="60" aria-pressed="false">5년</button>
         </div>
+        <div class="seg" role="group" aria-label="차트 구성" id="split">
+          <button type="button" data-split="1" aria-pressed="true">나눠 보기</button>
+          <button type="button" data-split="0" aria-pressed="false">한 차트</button>
+        </div>
         <div class="seg" role="group" aria-label="단위" id="gran">
           <button type="button" data-gran="month" aria-pressed="true">월별</button>
           <button type="button" data-gran="half" aria-pressed="false">반기</button>
@@ -52,7 +56,17 @@
         </div>
       </div>
       <div class="legend" id="legend" role="group" aria-label="지표 표시"></div>
-      <div class="chart" id="main-chart"></div>
+      <div id="panels">
+        <div class="panel">
+          <h3 class="panel-t">건설·물가·노임·환율 <span>공사비지수 · 소비자물가 · 내선전공 노임 · 원/달러 환율</span></h3>
+          <div class="chart mid" id="chart-a"></div>
+        </div>
+        <div class="panel">
+          <h3 class="panel-t">국제 원자재 <span>구리 · 국제유가(두바이)</span></h3>
+          <div class="chart mid" id="chart-b"></div>
+        </div>
+      </div>
+      <div class="chart" id="main-chart" hidden></div>
     </section>
 
     <div class="grid2">

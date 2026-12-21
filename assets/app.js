@@ -10,7 +10,12 @@
   ];
   const S = Object.fromEntries(SERIES.map((s) => [s.key, s]));
   const nm = (k) => k === 'ccci' && state.cat && state.cat !== '건설' ? `${S[k].name}(${state.cat})` : S[k].name;
-  const state = { range: 0, base: '2020', visible: {}, cat: null, gran: 'month' };
+  const state = { range: 0, base: '2020', visible: {}, cat: null, gran: 'month', split: true };
+  // 나눠 보기 묶음: 움직임이 작은 국내 비용 지표·환율과 크게 출렁이는 국제 원자재를 따로 그립니다.
+  const GROUPS = [
+    { box: 'chart-a', keys: ['ccci', 'cpi', 'wage', 'fx'] },
+    { box: 'chart-b', keys: ['cu', 'oil'] },
+  ];
   const $ = (id) => document.getElementById(id);
   const parse = d3.utcParse('%Y-%m');
   const parseD = d3.utcParse('%Y-%m-%d');
@@ -139,7 +144,8 @@
     const la = $('legend-annual');
     la.replaceChildren(...keys.map((k) => el('button', { type: 'button', tabindex: '-1', style: `--c:${S[k].color}` }, el('i'), S[k].name)));
   }
-  let highlight = () => {};
+  const hls = {};
+  const highlight = (k) => Object.values(hls).forEach((f) => f(k));
 
   // ---------- main line chart ----------
   // 반기(1~6월, 7~12월) 평균. 공표된 달만 평균하며, 6개월이 다 차지 않은 반기는 '진행 중'으로 표시합니다.
@@ -160,13 +166,30 @@
   }
 
   function renderMain() {
-    const box = $('main-chart');
+    $('panels').hidden = !state.split;
+    $('main-chart').hidden = state.split;
+    if (state.split) {
+      delete hls.all;
+      GROUPS.forEach((g) => drawPanel($(g.box), g.keys, g.box));
+    } else {
+      GROUPS.forEach((g) => delete hls[g.box]);
+      drawPanel($('main-chart'), SERIES.map((x) => x.key), 'all');
+    }
+    $('trend-desc').textContent = (state.base === '2020'
+      ? '각 지표를 2020년 평균 = 100으로 맞춰 비교합니다.'
+      : '선택한 기간의 첫 달 = 100으로 맞춰, 그 이후 얼마나 올랐는지 비교합니다.')
+      + (state.split ? ' 움직임 폭이 달라 두 묶음으로 나눠 그리며, 차트마다 세로축 범위가 다릅니다.' : '')
+      + (state.gran === 'half' ? ' 반기 보기는 1~6월·7~12월 평균이며, 속이 빈 점은 아직 6개월이 다 차지 않은 반기입니다.' : '');
+  }
+
+  function drawPanel(box, group, slot) {
     box.replaceChildren();
     const half = state.gran === 'half';
     const src = half ? halfRows() : rows;
     const span = half ? Math.ceil(state.range / 6) : state.range;
     let r = span ? src.slice(-span - 1) : src;
-    const ks = keys.filter((k) => state.visible[k]);
+    const ks = keys.filter((k) => state.visible[k] && group.includes(k));
+    if (!ks.length) { box.append(el('div', { class: 'msg' }, '이 묶음에서 켜 둔 지표가 없습니다. 위 범례를 눌러 켜 주세요.')); return; }
     // base
     const base = {};
     ks.forEach((k) => {
@@ -183,9 +206,12 @@
       ks.forEach((k) => { o[k] = x[k] != null && base[k] ? x[k] / base[k] * 100 : null; });
       return o;
     });
-    const W = box.clientWidth || 800, H = Math.max(300, Math.min(440, W * 0.48));
+    const W = box.clientWidth || 800, H = state.split ? Math.max(230, Math.min(320, W * 0.32)) : Math.max(300, Math.min(440, W * 0.48));
     const vals = idx.flatMap((o) => ks.map((k) => o[k])).filter((v) => v != null);
-    const y = d3.scaleLinear().domain(d3.extent(vals.concat([100]))).nice();
+    // 나눠 보기에서는 세로축을 자료 범위에 맞춰 작은 움직임도 보이게 하고, 한 차트에서는 기준선 100을 항상 포함합니다.
+    let [lo, hi] = d3.extent(state.split ? vals : vals.concat([100]));
+    if (state.split) { const pad = Math.max((hi - lo) * 0.08, 0.5); lo -= pad; hi += pad; }
+    const y = d3.scaleLinear().domain([lo, hi]).nice();
     const M = { t: 12, r: 18, b: 28, l: 44 };
     const x = d3.scaleUtc().domain(d3.extent(idx, (o) => parse(o.month))).range([M.l, W - M.r]);
     y.range([H - M.b, M.t]);
@@ -202,7 +228,7 @@
       svg.append('g').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x).ticks(nTick).tickFormat(d3.utcFormat("'%y.%m")));
     }
     svg.append('g').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(6)).call((g) => g.select('.domain').remove());
-    svg.append('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y(100)).attr('y2', y(100)).style('stroke', 'var(--muted)').attr('stroke-dasharray', '3 4').style('opacity', .6);
+    if (y.domain()[0] <= 100 && y.domain()[1] >= 100) svg.append('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y(100)).attr('y2', y(100)).style('stroke', 'var(--muted)').attr('stroke-dasharray', '3 4').style('opacity', .6);
     const paths = svg.append('g').selectAll('path').data(ks).join('path')
       .attr('d', (k) => d3.line().curve(S[k].step && !half ? d3.curveStepAfter : d3.curveLinear).defined((o) => o[k] != null).x((o) => x(parse(o.month))).y((o) => y(o[k]))(idx))
       .attr('fill', 'none').style('stroke', (k) => S[k].color).attr('stroke-width', 2.2).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
@@ -218,7 +244,7 @@
     if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       paths.each(function () { const L = this.getTotalLength(); d3.select(this).attr('stroke-dasharray', `${L} ${L}`).attr('stroke-dashoffset', L).transition().duration(900).ease(d3.easeCubicOut).attr('stroke-dashoffset', 0).on('end', function () { d3.select(this).attr('stroke-dasharray', null); }); });
     }
-    highlight = (hk) => {
+    hls[slot] = (hk) => {
       paths.style('opacity', (k) => !hk || k === hk ? 1 : 0.18).attr('stroke-width', (k) => k === hk ? 3.2 : 2.2);
       endDots.style('opacity', (k) => !hk || k === hk ? 1 : 0.18);
     };
@@ -238,10 +264,6 @@
           S[k].unit === '2020=100' ? (state.base === '2020' ? null : fmt(k, o.raw[k])) : `${fmt(k, o.raw[k])} ${S[k].unit}`))]);
       })
       .on('pointerleave', () => { hideTip(); hl.style('opacity', 0); dots.style('opacity', 0); });
-    $('trend-desc').textContent = state.base === '2020'
-      ? '각 지표를 2020년 평균 = 100으로 맞춰 한 축에서 비교합니다.'
-      : '선택한 기간의 첫 달 = 100으로 맞춰, 그 이후 얼마나 올랐는지 비교합니다.';
-    if (half) $('trend-desc').textContent += ' 반기 보기는 1~6월·7~12월 평균이며, 속이 빈 점은 아직 6개월이 다 차지 않은 반기입니다.';
   }
 
   // ---------- annual bars ----------
@@ -346,6 +368,7 @@
   seg('range', 'range', (v) => { state.range = +v; });
   seg('base', 'base', (v) => { state.base = v; });
   seg('gran', 'gran', (v) => { state.gran = v; });
+  seg('split', 'split', (v) => { state.split = v === '1'; });
 
   let rt;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { renderMain(); renderAnnual(); renderFx(); }, 150); });
