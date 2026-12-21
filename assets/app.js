@@ -10,7 +10,7 @@
   ];
   const S = Object.fromEntries(SERIES.map((s) => [s.key, s]));
   const nm = (k) => k === 'ccci' && state.cat && state.cat !== '건설' ? `${S[k].name}(${state.cat})` : S[k].name;
-  const state = { range: 0, base: '2020', visible: {}, cat: null };
+  const state = { range: 0, base: '2020', visible: {}, cat: null, gran: 'month' };
   const $ = (id) => document.getElementById(id);
   const parse = d3.utcParse('%Y-%m');
   const parseD = d3.utcParse('%Y-%m-%d');
@@ -142,10 +142,30 @@
   let highlight = () => {};
 
   // ---------- main line chart ----------
+  // 반기(1~6월, 7~12월) 평균. 공표된 달만 평균하며, 6개월이 다 차지 않은 반기는 '진행 중'으로 표시합니다.
+  function halfRows() {
+    const g = d3.group(rows, (r) => r.month.slice(0, 4) + (+r.month.slice(5) <= 6 ? '-01' : '-07'));
+    return [...g].sort((a, b) => d3.ascending(a[0], b[0])).map(([key, list]) => {
+      const y = key.slice(0, 4), h1 = key.endsWith('-01');
+      const o = { month: key, label: `${y}년 ${h1 ? '상반기' : '하반기'}`, short: `'${y.slice(2)} ${h1 ? '상' : '하'}`, n: {} };
+      keys.forEach((k) => {
+        const v = list.filter((r) => r[k] != null);
+        o[k] = v.length ? d3.mean(v, (r) => r[k]) : null;
+        o.n[k] = v.length;
+      });
+      o.partial = keys.some((k) => o.n[k] > 0 && o.n[k] < 6);
+      if (o.partial) o.label += ' (진행 중)';
+      return o;
+    });
+  }
+
   function renderMain() {
     const box = $('main-chart');
     box.replaceChildren();
-    let r = state.range ? rows.slice(-state.range - 1) : rows;
+    const half = state.gran === 'half';
+    const src = half ? halfRows() : rows;
+    const span = half ? Math.ceil(state.range / 6) : state.range;
+    let r = span ? src.slice(-span - 1) : src;
     const ks = keys.filter((k) => state.visible[k]);
     // base
     const base = {};
@@ -159,7 +179,7 @@
       }
     });
     const idx = r.map((x) => {
-      const o = { month: x.month, raw: x };
+      const o = { month: x.month, raw: x, label: x.label, short: x.short };
       ks.forEach((k) => { o[k] = x[k] != null && base[k] ? x[k] / base[k] * 100 : null; });
       return o;
     });
@@ -172,15 +192,29 @@
     const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
       .attr('role', 'img').attr('aria-label', '지표별 지수 추이 선그래프');
     svg.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(W - M.l - M.r)).tickFormat(''));
-    svg.append('g').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.min(10, Math.floor((W - 60) / 80)))).tickFormat(d3.utcFormat("'%y.%m")));
+    const nTick = Math.max(2, Math.min(10, Math.floor((W - 60) / 80)));
+    if (half) {
+      const every = Math.ceil(idx.length / nTick);
+      const tv = idx.filter((o, i) => (idx.length - 1 - i) % every === 0);
+      const lab = new Map(tv.map((o) => [+parse(o.month), o.short]));
+      svg.append('g').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x).tickValues(tv.map((o) => parse(o.month))).tickFormat((d) => lab.get(+d)));
+    } else {
+      svg.append('g').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x).ticks(nTick).tickFormat(d3.utcFormat("'%y.%m")));
+    }
     svg.append('g').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(6)).call((g) => g.select('.domain').remove());
     svg.append('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y(100)).attr('y2', y(100)).style('stroke', 'var(--muted)').attr('stroke-dasharray', '3 4').style('opacity', .6);
     const paths = svg.append('g').selectAll('path').data(ks).join('path')
-      .attr('d', (k) => d3.line().curve(S[k].step ? d3.curveStepAfter : d3.curveLinear).defined((o) => o[k] != null).x((o) => x(parse(o.month))).y((o) => y(o[k]))(idx))
+      .attr('d', (k) => d3.line().curve(S[k].step && !half ? d3.curveStepAfter : d3.curveLinear).defined((o) => o[k] != null).x((o) => x(parse(o.month))).y((o) => y(o[k]))(idx))
       .attr('fill', 'none').style('stroke', (k) => S[k].color).attr('stroke-width', 2.2).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
+    if (half) {
+      const pts = idx.flatMap((o) => ks.filter((k) => o[k] != null).map((k) => ({ o, k })));
+      svg.append('g').selectAll('circle').data(pts).join('circle')
+        .attr('cx', (p) => x(parse(p.o.month))).attr('cy', (p) => y(p.o[p.k])).attr('r', 3)
+        .style('fill', (p) => p.o.raw.partial ? 'var(--panel)' : S[p.k].color).style('stroke', (p) => S[p.k].color).attr('stroke-width', 1.5);
+    }
     const endDots = svg.append('g').selectAll('circle').data(ks).join('circle')
       .each(function (k) { let o = null; for (let i = idx.length - 1; i >= 0; i--) if (idx[i][k] != null) { o = idx[i]; break; } if (o) d3.select(this).attr('cx', x(parse(o.month))).attr('cy', y(o[k])); })
-      .attr('r', 3.5).style('fill', (k) => S[k].color);
+      .attr('r', half ? 0 : 3.5).style('fill', (k) => S[k].color);
     if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       paths.each(function () { const L = this.getTotalLength(); d3.select(this).attr('stroke-dasharray', `${L} ${L}`).attr('stroke-dashoffset', L).transition().duration(900).ease(d3.easeCubicOut).attr('stroke-dashoffset', 0).on('end', function () { d3.select(this).attr('stroke-dasharray', null); }); });
     }
@@ -200,13 +234,14 @@
         hl.attr('x1', cx).attr('x2', cx).style('opacity', .5);
         dots.attr('cx', cx).attr('cy', (k) => o[k] != null ? y(o[k]) : -99).style('opacity', (k) => o[k] != null ? 1 : 0);
         const list = ks.filter((k) => o[k] != null).sort((a, b) => o[b] - o[a]);
-        showTip(ev, [el('div', { class: 't' }, ym(o.month)), ...list.map((k) => tipRow(k, o[k].toFixed(1),
+        showTip(ev, [el('div', { class: 't' }, o.label || ym(o.month)), ...list.map((k) => tipRow(k, o[k].toFixed(1),
           S[k].unit === '2020=100' ? (state.base === '2020' ? null : fmt(k, o.raw[k])) : `${fmt(k, o.raw[k])} ${S[k].unit}`))]);
       })
       .on('pointerleave', () => { hideTip(); hl.style('opacity', 0); dots.style('opacity', 0); });
     $('trend-desc').textContent = state.base === '2020'
       ? '각 지표를 2020년 평균 = 100으로 맞춰 한 축에서 비교합니다.'
       : '선택한 기간의 첫 달 = 100으로 맞춰, 그 이후 얼마나 올랐는지 비교합니다.';
+    if (half) $('trend-desc').textContent += ' 반기 보기는 1~6월·7~12월 평균이며, 속이 빈 점은 아직 6개월이 다 차지 않은 반기입니다.';
   }
 
   // ---------- annual bars ----------
@@ -310,6 +345,7 @@
   }
   seg('range', 'range', (v) => { state.range = +v; });
   seg('base', 'base', (v) => { state.base = v; });
+  seg('gran', 'gran', (v) => { state.gran = v; });
 
   let rt;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { renderMain(); renderAnnual(); renderFx(); }, 150); });
