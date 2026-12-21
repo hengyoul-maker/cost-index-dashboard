@@ -41,5 +41,8 @@
     "itmId": "ALL",
     "objL1": "ALL",
     "match_C1_NM": "총지수"
-  }
+  },
+  "wage_jobs": [
+    "내선전공"
+  ]
 }

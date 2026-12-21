@@ -5,6 +5,7 @@
 - 한국건설기술연구원(cost.kict.re.kr) 자료실: 건설공사비지수 통계표 엑셀 (인증키 불필요)
 - 위가 실패하면 KOSIS (KOSIS_API_KEY 가 있을 때만)
 - data/manual/construction.csv 가 있으면 그 파일을 가장 먼저 씁니다.
+- 대한건설협회(www.cak.or.kr) 건설업 임금실태조사 보고서: 내선전공 등 직종별 노임단가 (연 2회, 1월·9월 적용)
 
 환경변수
   ECOS_API_KEY   한국은행 ECOS 인증키 (없으면 'sample' 키로 10건씩 나눠 받음)
@@ -15,8 +16,11 @@ import csv
 import datetime as dt
 import http.cookiejar
 import io
-import re
 import json
+import re
+import shutil
+import subprocess
+import tempfile
 import os
 import sys
 import time
@@ -117,6 +121,115 @@ def kict_ccci():
     return cats, provisional, f"한국건설기술연구원 건설공사비지수 ({latest['board_title']})"
 
 
+CAK = "https://www.cak.or.kr"
+CAK_BOARD = CAK + "/lay1/bbs/S1T41C42/A/14"
+DATE_RE = re.compile(r"(20\d{2})\.\s?(\d{1,2})\.\s?1\b")
+NUM_RE = re.compile(r"^\d{1,3}(?:,\d{3})+$")
+
+
+def http_text(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "cost-index-site/1.0"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return r.read().decode("utf-8", "ignore")
+
+
+def http_bytes(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "cost-index-site/1.0"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return r.read()
+
+
+def cak_reports(pages=3):
+    """임금실태조사 보고서 게시글 목록: [(정렬키, article_seq, 제목)] 최신순."""
+    seen, out = set(), []
+    for p in range(1, pages + 1):
+        html = http_text(f"{CAK_BOARD}/list.do?cpage={p}&rows=10")
+        for m in re.finditer(r'view\.do\?article_seq=(\d+)[^"]*"[^>]*>(.*?)</a>', html, re.S):
+            title = re.sub(r"<[^>]+>|\s+", " ", m.group(2)).strip()
+            y = re.search(r"(20\d{2})\s*년?\s*(상|하)반기", title)
+            if m.group(1) in seen or "보고서" not in title or not y:
+                continue
+            seen.add(m.group(1))
+            out.append(((int(y.group(1)), y.group(2) == "하"), m.group(1), title))
+    return sorted(out, reverse=True)
+
+
+def _pick(dates, nums):
+    return {f"{y}-{int(mo):02d}": int(n.replace(",", "")) for (y, mo), n in zip(dates, nums)}
+
+
+def wages_from_tokens(tokens, job):
+    """표의 칸 단위 텍스트에서 '직종번호, 직종명, 금액×4' 를 찾고, 그 앞의 날짜 머리글 4개와 짝짓습니다."""
+    for i, t in enumerate(tokens):
+        if re.sub(r"\s+", "", t) != job or i == 0 or not re.fullmatch(r"\d{4}", tokens[i - 1].strip()):
+            continue
+        nums = [x.strip() for x in tokens[i + 1:i + 5]]
+        if len(nums) < 4 or not all(NUM_RE.match(x) for x in nums):
+            continue
+        for j in range(i - 1, 3, -1):
+            ds = [DATE_RE.search(x) for x in tokens[j - 3:j + 1]]
+            if all(ds) and all(DATE_RE.fullmatch(x.strip()) for x in tokens[j - 3:j + 1]):
+                return _pick([d.groups() for d in ds], nums)
+    return {}
+
+
+def wages_from_lines(lines, job):
+    """pdftotext 줄 단위 텍스트용. 글자 사이 공백을 지우고 직종명을 찾습니다."""
+    for i, line in enumerate(lines):
+        if not re.match(r"^\s*\d{4}\s", line) or not re.sub(r"\s+", "", line)[4:].startswith(job):
+            continue
+        nums = re.findall(r"\d{1,3}(?:,\d{3})+", line)
+        if len(nums) < 4:
+            continue
+        for j in range(i - 1, -1, -1):
+            ds = DATE_RE.findall(lines[j])
+            if len(ds) >= 4:
+                return _pick(ds[:4], nums[:4])
+    return {}
+
+
+def cak_report_wages(seq, jobs):
+    html = http_text(f"{CAK_BOARD}/view.do?article_seq={seq}")
+    files = sorted(set(re.findall(r"download\.do\?uuid=([^\"&]+)", html)))
+    hwpx = [f for f in files if f.endswith(".hwpx")]
+    pdf = [f for f in files if f.endswith(".pdf")]
+    if hwpx:
+        import zipfile
+        z = zipfile.ZipFile(io.BytesIO(http_bytes(f"{CAK}/download.do?uuid={hwpx[0]}")))
+        xml = "".join(z.read(n).decode("utf-8") for n in z.namelist() if n.startswith("Contents/section"))
+        tokens = re.findall(r"<hp:t>([^<]*)</hp:t>", xml)
+        return {job: wages_from_tokens(tokens, job) for job in jobs}
+    if pdf and shutil.which("pdftotext"):
+        with tempfile.TemporaryDirectory() as d:
+            fp = os.path.join(d, "r.pdf")
+            open(fp, "wb").write(http_bytes(f"{CAK}/download.do?uuid={pdf[0]}"))
+            txt = subprocess.run(["pdftotext", "-layout", fp, "-"], capture_output=True, text=True, check=True).stdout
+        lines = txt.splitlines()
+        return {job: wages_from_lines(lines, job) for job in jobs}
+    return {job: {} for job in jobs}
+
+
+def cak_wages(prev):
+    """직종별 노임단가 {직종: {"YYYY-MM": 원}}. 이전 값에 최신 보고서를 덧붙이고, 2020년부터 빈 곳은 예전 보고서로 채웁니다."""
+    jobs = CONFIG.get("wage_jobs", ["내선전공"])
+    out = {job: dict((prev or {}).get(job, {})) for job in jobs}
+    start = f"{START[:4]}-{START[4:]}"
+    fresh = {job: set() for job in jobs}  # 이번 실행에서 더 최신 보고서가 이미 정한 값
+    for _, seq, title in cak_reports():
+        got = cak_report_wages(seq, jobs)
+        new = sum(1 for job in jobs for m in got[job] if m not in out[job])
+        for job in jobs:
+            for m, v in got[job].items():
+                if m not in fresh[job]:  # 최신 보고서 값(재공표 포함)이 우선
+                    out[job][m] = v
+                    fresh[job].add(m)
+        print(f"노임단가: {title} → {sum(len(v) for v in got.values())}개 값 (새 값 {new})")
+        covered = all(any(m <= start for m in out[job]) for job in jobs)
+        if covered and new == 0:
+            break
+    return {job: dict(sorted(v.items())) for job, v in out.items()}
+
+
 def kosis_ccci():
     """KOSIS 건설공사비지수. 설정은 scripts/config.json 의 kosis 항목."""
     if os.path.exists(MANUAL_CCCI):
@@ -189,6 +302,15 @@ def main():
         ccci_src = prev.get("sources", {}).get("ccci")
     ccci = next(iter(cats.values()))["values"] if cats else {}
 
+    prev_wages = None
+    if os.path.exists(OUT):
+        prev_wages = json.load(open(OUT, encoding="utf-8")).get("wages")
+    try:
+        wages = cak_wages(prev_wages)
+    except Exception as ex:  # noqa: BLE001
+        print(f"경고: 노임단가 실패 - {ex}", file=sys.stderr)
+        wages = prev_wages or {}
+
     months = sorted(set(cpi) | set(fx) | set(cu) | set(oil) | set(ccci))
     monthly = []
     for m in months:
@@ -204,6 +326,7 @@ def main():
             "usdkrw_daily": "한국은행 ECOS 731Y001 원/미국달러 매매기준율 일별",
             "copper_usd": "한국은행 ECOS 902Y003 국제상품가격 구리 (달러/톤)",
             "oil_dubai": "한국은행 ECOS 902Y003 국제상품가격 두바이유 (달러/배럴)",
+            "wages": "대한건설협회 건설업 임금실태조사 (직종별 평균임금, 1월·9월 적용)",
             "ccci": ccci_src,
         },
         "monthly": monthly,
@@ -212,6 +335,7 @@ def main():
             for name, c in cats.items()
         },
         "ccci_provisional": f"{provisional[:4]}-{provisional[4:]}" if provisional else None,
+        "wages": wages,
         "daily_fx": [{"date": f"{d[:4]}-{d[4:6]}-{d[6:]}", "usdkrw": v} for d, v in sorted(fx_d.items())],
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

@@ -15,6 +15,7 @@
   --c-fx: #8a5cc7;
   --c-cu: #c56a1b;
   --c-oil: #b8325a;
+  --c-wage: #0f8b8d;
   --radius: 14px;
   color-scheme: light;
 }
@@ -36,6 +37,7 @@
     --c-fx: #b58cf0;
     --c-cu: #ee9a52;
     --c-oil: #f27a9c;
+    --c-wage: #4fd6d0;
     color-scheme: dark;
   }
 }
@@ -55,7 +57,8 @@ body {
 .lead b { font-variant-numeric: tabular-nums; background: rgba(255,255,255,.14); padding: 0 6px; border-radius: 6px; }
 
 main.wrap { margin-top: -56px; display: flex; flex-direction: column; gap: 20px; }
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; }
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (min-width: 760px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .kpi { background: var(--panel); border-radius: var(--radius); padding: 18px 18px 16px; box-shadow: var(--shadow); border: 1px solid var(--line); position: relative; overflow: hidden; }
 .kpi::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--c); }
 .kpi .label { font-size: 13px; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }

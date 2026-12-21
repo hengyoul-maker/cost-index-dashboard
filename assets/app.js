@@ -6,6 +6,7 @@
     { key: 'fx', name: '원/달러 환율', unit: '원', dp: 1, color: 'var(--c-fx)' },
     { key: 'cu', name: '구리', unit: '달러/톤', dp: 0, color: 'var(--c-cu)' },
     { key: 'oil', name: '국제유가(두바이)', unit: '달러/배럴', dp: 2, color: 'var(--c-oil)' },
+    { key: 'wage', name: '내선전공 노임', unit: '원/일', dp: 0, color: 'var(--c-wage)', step: true },
   ];
   const S = Object.fromEntries(SERIES.map((s) => [s.key, s]));
   const nm = (k) => k === 'ccci' && state.cat && state.cat !== '건설' ? `${S[k].name}(${state.cat})` : S[k].name;
@@ -45,12 +46,20 @@
     el('span', {}, val, raw ? el('span', { class: 'raw' }, raw) : null));
 
   // ---------- data ----------
+  // 노임단가는 1월·9월에 공표되어 다음 공표 전까지 그대로 적용되므로 월별로 이어 채웁니다.
+  function wageAt(month) {
+    const w = (DATA.wages || {})['내선전공'] || {};
+    let eff = null;
+    for (const m of Object.keys(w).sort()) if (m <= month) eff = m;
+    return eff ? { wage: w[eff], wage_eff: eff } : { wage: null, wage_eff: null };
+  }
   function prepare(d) {
     const cats = d.ccci_categories || {};
     const cv = state.cat && cats[state.cat] ? cats[state.cat].values : null;
     const r = d.monthly.map((m) => ({
       month: m.month,
       ccci: cv ? (cv[m.month] ?? null) : m.ccci, cpi: m.cpi, fx: m.usdkrw, cu: m.copper_usd, oil: m.oil_dubai,
+      ...wageAt(m.month),
     }));
     keys = SERIES.map((s) => s.key).filter((k) => r.some((x) => x[k] != null));
     keys.forEach((k) => { if (state.visible[k] == null) state.visible[k] = true; });
@@ -94,7 +103,7 @@
       const spark = el('div');
       const card = el('div', { class: 'kpi', style: `--c:${S[k].color}` },
         el('div', { class: 'label' }, el('span', {}, S[k].name, k === 'ccci' && state.cat && state.cat !== '건설' ? el('span', { class: 'cat' }, state.cat) : null),
-          el('small', {}, r ? r.month.replace('-', '.') : '', k === 'ccci' && r && r.month === DATA.ccci_provisional ? el('span', { class: 'prov' }, '잠정') : null)),
+          el('small', {}, r ? (k === 'wage' ? r.wage_eff.replace('-', '.') + ' 적용' : r.month.replace('-', '.')) : '', k === 'ccci' && r && r.month === DATA.ccci_provisional ? el('span', { class: 'prov' }, '잠정') : null)),
         el('div', { class: 'val' }, fmt(k, r && r[k]), el('span', { class: 'unit' }, S[k].unit)),
         el('div', { class: 'chg ' + cls(y) }, (y > 0 ? '▲ ' : y < 0 ? '▼ ' : '') + pct(y), el('span', { class: 'sub' }, '전년 동월 대비')),
         spark);
@@ -167,7 +176,7 @@
     svg.append('g').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(6)).call((g) => g.select('.domain').remove());
     svg.append('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y(100)).attr('y2', y(100)).style('stroke', 'var(--muted)').attr('stroke-dasharray', '3 4').style('opacity', .6);
     const paths = svg.append('g').selectAll('path').data(ks).join('path')
-      .attr('d', (k) => d3.line().defined((o) => o[k] != null).x((o) => x(parse(o.month))).y((o) => y(o[k]))(idx))
+      .attr('d', (k) => d3.line().curve(S[k].step ? d3.curveStepAfter : d3.curveLinear).defined((o) => o[k] != null).x((o) => x(parse(o.month))).y((o) => y(o[k]))(idx))
       .attr('fill', 'none').style('stroke', (k) => S[k].color).attr('stroke-width', 2.2).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
     const endDots = svg.append('g').selectAll('circle').data(ks).join('circle')
       .each(function (k) { let o = null; for (let i = idx.length - 1; i >= 0; i--) if (idx[i][k] != null) { o = idx[i]; break; } if (o) d3.select(this).attr('cx', x(parse(o.month))).attr('cy', y(o[k])); })
