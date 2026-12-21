@@ -13,7 +13,7 @@
   ];
   const S = Object.fromEntries(SERIES.map((s) => [s.key, s]));
   const nm = (k) => k === 'ccci' && state.cat && state.cat !== '건설' ? `${S[k].name}(${state.cat})` : S[k].name;
-  const state = { range: 0, base: '2020', visible: {}, cat: null, gran: 'month', split: true };
+  const state = { range: 0, base: '2020', visible: {}, cat: null, gran: 'month', split: true, log: true };
   // 나눠 보기 묶음: 움직임이 작은 국내 비용 지표·환율과 크게 출렁이는 국제 원자재를 따로 그립니다.
   const GROUPS = [
     { box: 'chart-a', keys: ['cpi', 'ccci'] },
@@ -220,8 +220,20 @@
     $('trend-desc').textContent = (state.base === '2020'
       ? '각 지표를 2020년 평균 = 100으로 맞춰 비교합니다.'
       : '선택한 기간의 첫 달 = 100으로 맞춰, 그 이후 얼마나 올랐는지 비교합니다.')
+      + (state.log ? ' 세로축은 로그 눈금이라 같은 높이 차이가 같은 비율의 변화(예: +10%)를 뜻합니다.' : '')
       + (state.split ? ' 성격이 비슷한 지표끼리 세 묶음으로 나눠 그리며, 차트마다 세로축 범위가 다릅니다.' : '')
       + (state.gran === 'half' ? ' 반기 보기는 1~6월·7~12월 평균이며, 속이 빈 점은 아직 6개월이 다 차지 않은 반기입니다.' : '');
+  }
+
+  // 로그 눈금에서도 보기 좋은 값(100, 120, 150 …)을 고르되, 화면에서 고르게 떨어지도록 걸러냅니다.
+  function logTicks(y, n) {
+    const [a, b] = y.domain();
+    if (!y.base) return y.ticks(n);
+    const cand = d3.ticks(a, b, n * 2).filter((v) => v > 0);
+    const gap = (Math.log(b) - Math.log(a)) / (n + 1);
+    const out = [];
+    cand.forEach((v) => { if (!out.length || Math.log(v) - Math.log(out[out.length - 1]) >= gap) out.push(v); });
+    return out;
   }
 
   function drawPanel(box, group, slot) {
@@ -252,14 +264,22 @@
     const vals = idx.flatMap((o) => ks.map((k) => o[k])).filter((v) => v != null);
     // 나눠 보기에서는 세로축을 자료 범위에 맞춰 작은 움직임도 보이게 하고, 한 차트에서는 기준선 100을 항상 포함합니다.
     let [lo, hi] = d3.extent(state.split ? vals : vals.concat([100]));
-    if (state.split) { const pad = Math.max((hi - lo) * 0.08, 0.5); lo -= pad; hi += pad; }
-    const y = d3.scaleLinear().domain([lo, hi]).nice();
+    let y;
+    if (state.log && lo > 0) {
+      // 로그 눈금: 같은 비율(예: +10%)의 변화가 어느 높이에서든 같은 간격으로 보입니다.
+      const r = Math.max(Math.pow(hi / lo, 0.06), 1.004);
+      y = d3.scaleLog().domain([lo / r, hi * r]);
+    } else {
+      if (state.split) { const pad = Math.max((hi - lo) * 0.08, 0.5); lo -= pad; hi += pad; }
+      y = d3.scaleLinear().domain([lo, hi]).nice();
+    }
+    const yTicks = logTicks(y, 6);
     const M = { t: 12, r: 18, b: 28, l: 44 };
     const x = d3.scaleUtc().domain(d3.extent(idx, (o) => parse(o.month))).range([M.l, W - M.r]);
     y.range([H - M.b, M.t]);
     const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
       .attr('role', 'img').attr('aria-label', '지표별 지수 추이 선그래프');
-    svg.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(W - M.l - M.r)).tickFormat(''));
+    svg.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).tickValues(yTicks).tickSize(-(W - M.l - M.r)).tickFormat(''));
     const nTick = Math.max(2, Math.min(10, Math.floor((W - 60) / 80)));
     if (half) {
       const every = Math.ceil(idx.length / nTick);
@@ -269,7 +289,7 @@
     } else {
       svg.append('g').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x).ticks(nTick).tickFormat(d3.utcFormat("'%y.%m")));
     }
-    svg.append('g').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(6)).call((g) => g.select('.domain').remove());
+    svg.append('g').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).tickValues(yTicks).tickFormat(d3.format(',~r'))).call((g) => g.select('.domain').remove());
     if (y.domain()[0] <= 100 && y.domain()[1] >= 100) svg.append('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y(100)).attr('y2', y(100)).style('stroke', 'var(--muted)').attr('stroke-dasharray', '3 4').style('opacity', .6);
     const paths = svg.append('g').selectAll('path').data(ks).join('path')
       .attr('d', (k) => d3.line().defined((o) => o[k] != null).x((o) => x(parse(o.month))).y((o) => y(o[k]))(idx))
@@ -424,6 +444,7 @@
   seg('base', 'base', (v) => { state.base = v; });
   seg('gran', 'gran', (v) => { state.gran = v; });
   seg('split', 'split', (v) => { state.split = v === '1'; });
+  seg('yscale', 'yscale', (v) => { state.log = v === 'log'; });
   $('dsel').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
     $('dsel').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     dailyKey = b.dataset.k; renderFx();
