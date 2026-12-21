@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>건설·물가·원자재 지수 변동현황</title>
+  <meta name="description" content="건설공사비지수·소비자물가·환율·구리·국제유가 월별 비교">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <div class="hero-top">
+        <span class="badge">공공데이터 자동 갱신</span>
+        <span class="updated">업데이트 <b id="updated">—</b></span>
+      </div>
+      <h1>건설·물가·원자재 지수 변동현황</h1>
+      <p class="lead" id="takeaway">자료를 불러오는 중입니다…</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="kpis" id="kpis" aria-label="주요 지표"></section>
+
+    <section class="card" id="trend">
+      <div class="card-head">
+        <div>
+          <h2>지수 변동 추이</h2>
+          <p class="desc" id="trend-desc">각 지표를 같은 기준(=100)으로 맞춰 한 축에서 비교합니다.</p>
+        </div>
+      </div>
+      <div class="controls">
+        <label class="sel-wrap" id="cat-wrap" hidden>공사 유형
+          <select id="cat" class="sel" aria-label="건설공사비지수 공사 유형"></select>
+        </label>
+        <div class="seg" role="group" aria-label="기간" id="range">
+          <button type="button" data-range="0" aria-pressed="true">전체</button>
+          <button type="button" data-range="12" aria-pressed="false">1년</button>
+          <button type="button" data-range="36" aria-pressed="false">3년</button>
+          <button type="button" data-range="60" aria-pressed="false">5년</button>
+        </div>
+        <div class="seg" role="group" aria-label="기준" id="base">
+          <button type="button" data-base="2020" aria-pressed="true">2020년 = 100</button>
+          <button type="button" data-base="start" aria-pressed="false">기간 시작 = 100</button>
+        </div>
+      </div>
+      <div class="legend" id="legend" role="group" aria-label="지표 표시"></div>
+      <div class="chart" id="main-chart"></div>
+    </section>
+
+    <div class="grid2">
+      <section class="card" id="annual">
+        <h2>연도별 상승률</h2>
+        <p class="desc">연평균의 전년 대비 상승률. 진행 중인 해는 공표된 달까지를 전년 같은 기간과 비교합니다.</p>
+        <div class="legend static" id="legend-annual" aria-hidden="true"></div>
+        <div class="chart short" id="annual-chart"></div>
+      </section>
+      <section class="card" id="fx-daily">
+        <h2>원/달러 환율 · 일별</h2>
+        <p class="desc">최근 약 4개월 매매기준율. 영업일마다 갱신됩니다.</p>
+        <div class="fx-now"><span id="fx-now">—</span><span class="unit">원</span> <span id="fx-now-chg" class="chg"></span></div>
+        <div class="chart short" id="fx-chart"></div>
+      </section>
+    </div>
+
+    <section class="card" id="table-card">
+      <div class="card-head">
+        <h2>월별 자료</h2>
+        <button type="button" class="btn" id="csv">CSV 내려받기</button>
+      </div>
+      <div class="table-wrap"><table id="table"></table></div>
+    </section>
+
+    <section class="note" id="ccci-note" hidden>
+      <h3>건설공사비지수 자료를 이번에 받아오지 못했습니다</h3>
+      <p>한국건설기술연구원 자료실에서 통계표를 받지 못했습니다. 다음 자동 갱신 때 다시 시도하며, <code>data/manual/construction.csv</code> 파일을 올려 대신 쓸 수도 있습니다. 방법은 README를 보세요.</p>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>출처: <span id="sources">한국은행 ECOS, KOSIS</span></p>
+    <p>이 페이지의 수치는 매일 GitHub Actions가 공공 API에서 받아 갱신합니다. 월별 지표는 기관 공표 일정에 따라 한 달 늦게 반영됩니다.</p>
+  </footer>
+
+  <div class="tip" id="tip" hidden></div>
+  <script src="assets/vendor/d3.min.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

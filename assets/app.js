@@ -1,0 +1,331 @@
+(() => {
+  'use strict';
+  const SERIES = [
+    { key: 'ccci', name: '건설공사비지수', unit: '2020=100', dp: 2, color: 'var(--c-ccci)' },
+    { key: 'cpi', name: '소비자물가', unit: '2020=100', dp: 2, color: 'var(--c-cpi)' },
+    { key: 'fx', name: '원/달러 환율', unit: '원', dp: 1, color: 'var(--c-fx)' },
+    { key: 'cu', name: '구리', unit: '달러/톤', dp: 0, color: 'var(--c-cu)' },
+    { key: 'oil', name: '국제유가(두바이)', unit: '달러/배럴', dp: 2, color: 'var(--c-oil)' },
+  ];
+  const S = Object.fromEntries(SERIES.map((s) => [s.key, s]));
+  const nm = (k) => k === 'ccci' && state.cat && state.cat !== '건설' ? `${S[k].name}(${state.cat})` : S[k].name;
+  const state = { range: 0, base: '2020', visible: {}, cat: null };
+  const $ = (id) => document.getElementById(id);
+  const parse = d3.utcParse('%Y-%m');
+  const parseD = d3.utcParse('%Y-%m-%d');
+  const fmt = (k, v) => v == null ? '—' : d3.format(',.' + S[k].dp + 'f')(v);
+  const pct = (v) => v == null || !isFinite(v) ? '—' : (v > 0 ? '+' : '') + v.toFixed(1) + '%';
+  const cls = (v) => v == null ? 'flat' : v > 0.05 ? 'up' : v < -0.05 ? 'down' : 'flat';
+  const ym = (m) => { const [y, mm] = m.split('-'); return `${y}년 ${+mm}월`; };
+  const tip = $('tip');
+  let DATA, rows, keys;
+
+  function el(tag, attrs = {}, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'style') e.style.cssText = v; else if (k === 'class') e.className = v; else e.setAttribute(k, v);
+    }
+    kids.flat().forEach((c) => c != null && e.append(c));
+    return e;
+  }
+
+  function showTip(ev, children) {
+    tip.replaceChildren(...children);
+    tip.hidden = false;
+    const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = ev.clientX + pad, y = ev.clientY + pad;
+    if (x + w > innerWidth - 8) x = ev.clientX - w - pad;
+    if (y + h > innerHeight - 8) y = ev.clientY - h - pad;
+    tip.style.left = Math.max(8, x) + 'px';
+    tip.style.top = Math.max(8, y) + 'px';
+  }
+  const hideTip = () => { tip.hidden = true; };
+  const tipRow = (k, val, raw) => el('div', { class: 'r' },
+    el('span', {}, el('i', { style: `--c:${S[k].color}` }), nm(k)),
+    el('span', {}, val, raw ? el('span', { class: 'raw' }, raw) : null));
+
+  // ---------- data ----------
+  function prepare(d) {
+    const cats = d.ccci_categories || {};
+    const cv = state.cat && cats[state.cat] ? cats[state.cat].values : null;
+    const r = d.monthly.map((m) => ({
+      month: m.month,
+      ccci: cv ? (cv[m.month] ?? null) : m.ccci, cpi: m.cpi, fx: m.usdkrw, cu: m.copper_usd, oil: m.oil_dubai,
+    }));
+    keys = SERIES.map((s) => s.key).filter((k) => r.some((x) => x[k] != null));
+    keys.forEach((k) => { if (state.visible[k] == null) state.visible[k] = true; });
+    return r;
+  }
+  const lastOf = (k) => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i][k] != null) return rows[i]; return null; };
+  const yoyOf = (k, r) => {
+    if (!r) return null;
+    const [y, m] = r.month.split('-');
+    const p = rows.find((x) => x.month === `${+y - 1}-${m}`);
+    return p && p[k] != null ? (r[k] / p[k] - 1) * 100 : null;
+  };
+
+  // ---------- header ----------
+  function renderHeader() {
+    const u = new Date(DATA.updated_at);
+    $('updated').textContent = d3.timeFormat('%Y.%m.%d %H:%M')(u);
+    const parts = [];
+    const ref = lastOf('cpi');
+    const lead = $('takeaway');
+    lead.replaceChildren(`${ref ? ym(ref.month) : '최근'} 기준 전년 같은 달과 비교하면 `);
+    keys.forEach((k) => {
+      const r = lastOf(k);
+      const lag = r && ref && r.month !== ref.month ? `(${+r.month.slice(5)}월)` : '';
+      parts.push([nm(k) + lag, pct(yoyOf(k, r))]);
+    });
+    parts.forEach(([n, v], i) => {
+      lead.append(`${n} `, el('b', {}, v), i < parts.length - 1 ? ', ' : ' 움직였습니다.');
+    });
+    const src = Object.values(DATA.sources).filter(Boolean);
+    $('sources').textContent = src.join(' · ');
+    $('ccci-note').hidden = keys.includes('ccci');
+  }
+
+  // ---------- KPI cards ----------
+  function renderKpis() {
+    const box = $('kpis');
+    box.replaceChildren();
+    keys.forEach((k) => {
+      const r = lastOf(k), y = yoyOf(k, r);
+      const spark = el('div');
+      const card = el('div', { class: 'kpi', style: `--c:${S[k].color}` },
+        el('div', { class: 'label' }, el('span', {}, S[k].name, k === 'ccci' && state.cat && state.cat !== '건설' ? el('span', { class: 'cat' }, state.cat) : null),
+          el('small', {}, r ? r.month.replace('-', '.') : '', k === 'ccci' && r && r.month === DATA.ccci_provisional ? el('span', { class: 'prov' }, '잠정') : null)),
+        el('div', { class: 'val' }, fmt(k, r && r[k]), el('span', { class: 'unit' }, S[k].unit)),
+        el('div', { class: 'chg ' + cls(y) }, (y > 0 ? '▲ ' : y < 0 ? '▼ ' : '') + pct(y), el('span', { class: 'sub' }, '전년 동월 대비')),
+        spark);
+      box.append(card);
+      const pts = rows.filter((x) => x[k] != null).slice(-24);
+      const W = 200, H = 34;
+      const x = d3.scaleLinear().domain([0, pts.length - 1]).range([2, W - 2]);
+      const yy = d3.scaleLinear().domain(d3.extent(pts, (p) => p[k])).range([H - 3, 3]);
+      const svg = d3.select(spark).append('svg').attr('class', 'spark').attr('viewBox', `0 0 ${W} ${H}`).attr('preserveAspectRatio', 'none').attr('aria-hidden', 'true');
+      svg.append('path').attr('d', d3.area().x((p, i) => x(i)).y0(H).y1((p) => yy(p[k]))(pts)).style('fill', S[k].color).style('opacity', .12);
+      svg.append('path').attr('d', d3.line().x((p, i) => x(i)).y((p) => yy(p[k]))(pts)).style('stroke', S[k].color).attr('fill', 'none').attr('stroke-width', 1.8).attr('vector-effect', 'non-scaling-stroke');
+    });
+  }
+
+  // ---------- legend ----------
+  function renderLegend() {
+    const box = $('legend');
+    box.replaceChildren();
+    keys.forEach((k) => {
+      const b = el('button', { type: 'button', 'aria-pressed': String(state.visible[k]), 'data-k': k, style: `--c:${S[k].color}` }, el('i'), S[k].name);
+      b.addEventListener('click', () => {
+        if (state.visible[k] && keys.filter((x) => state.visible[x]).length === 1) return;
+        state.visible[k] = !state.visible[k];
+        b.setAttribute('aria-pressed', String(state.visible[k]));
+        renderMain();
+      });
+      b.addEventListener('mouseenter', () => highlight(k));
+      b.addEventListener('mouseleave', () => highlight(null));
+      b.addEventListener('focus', () => highlight(k));
+      b.addEventListener('blur', () => highlight(null));
+      box.append(b);
+    });
+    const la = $('legend-annual');
+    la.replaceChildren(...keys.map((k) => el('button', { type: 'button', tabindex: '-1', style: `--c:${S[k].color}` }, el('i'), S[k].name)));
+  }
+  let highlight = () => {};
+
+  // ---------- main line chart ----------
+  function renderMain() {
+    const box = $('main-chart');
+    box.replaceChildren();
+    let r = state.range ? rows.slice(-state.range - 1) : rows;
+    const ks = keys.filter((k) => state.visible[k]);
+    // base
+    const base = {};
+    ks.forEach((k) => {
+      if (state.base === '2020') {
+        const v = rows.filter((x) => x.month.startsWith('2020-') && x[k] != null);
+        base[k] = d3.mean(v, (x) => x[k]);
+      } else {
+        const f = r.find((x) => x[k] != null);
+        base[k] = f ? f[k] : null;
+      }
+    });
+    const idx = r.map((x) => {
+      const o = { month: x.month, raw: x };
+      ks.forEach((k) => { o[k] = x[k] != null && base[k] ? x[k] / base[k] * 100 : null; });
+      return o;
+    });
+    const W = box.clientWidth || 800, H = Math.max(300, Math.min(440, W * 0.48));
+    const vals = idx.flatMap((o) => ks.map((k) => o[k])).filter((v) => v != null);
+    const y = d3.scaleLinear().domain(d3.extent(vals.concat([100]))).nice();
+    const M = { t: 12, r: 18, b: 28, l: 44 };
+    const x = d3.scaleUtc().domain(d3.extent(idx, (o) => parse(o.month))).range([M.l, W - M.r]);
+    y.range([H - M.b, M.t]);
+    const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+      .attr('role', 'img').attr('aria-label', '지표별 지수 추이 선그래프');
+    svg.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(W - M.l - M.r)).tickFormat(''));
+    svg.append('g').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.min(10, Math.floor((W - 60) / 80)))).tickFormat(d3.utcFormat("'%y.%m")));
+    svg.append('g').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(6)).call((g) => g.select('.domain').remove());
+    svg.append('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y(100)).attr('y2', y(100)).style('stroke', 'var(--muted)').attr('stroke-dasharray', '3 4').style('opacity', .6);
+    const paths = svg.append('g').selectAll('path').data(ks).join('path')
+      .attr('d', (k) => d3.line().defined((o) => o[k] != null).x((o) => x(parse(o.month))).y((o) => y(o[k]))(idx))
+      .attr('fill', 'none').style('stroke', (k) => S[k].color).attr('stroke-width', 2.2).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
+    const endDots = svg.append('g').selectAll('circle').data(ks).join('circle')
+      .each(function (k) { let o = null; for (let i = idx.length - 1; i >= 0; i--) if (idx[i][k] != null) { o = idx[i]; break; } if (o) d3.select(this).attr('cx', x(parse(o.month))).attr('cy', y(o[k])); })
+      .attr('r', 3.5).style('fill', (k) => S[k].color);
+    if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      paths.each(function () { const L = this.getTotalLength(); d3.select(this).attr('stroke-dasharray', `${L} ${L}`).attr('stroke-dashoffset', L).transition().duration(900).ease(d3.easeCubicOut).attr('stroke-dashoffset', 0).on('end', function () { d3.select(this).attr('stroke-dasharray', null); }); });
+    }
+    highlight = (hk) => {
+      paths.style('opacity', (k) => !hk || k === hk ? 1 : 0.18).attr('stroke-width', (k) => k === hk ? 3.2 : 2.2);
+      endDots.style('opacity', (k) => !hk || k === hk ? 1 : 0.18);
+    };
+    const hl = svg.append('line').attr('y1', M.t).attr('y2', H - M.b).style('stroke', 'var(--muted)').style('opacity', 0);
+    const dots = svg.append('g').selectAll('circle').data(ks).join('circle').attr('r', 4.5).style('fill', 'var(--panel)').style('stroke', (k) => S[k].color).attr('stroke-width', 2).style('opacity', 0);
+    const bis = d3.bisector((o) => parse(o.month)).center;
+    svg.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.l - M.r).attr('height', H - M.t - M.b).attr('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const [px] = d3.pointer(ev);
+        const o = idx[bis(idx, x.invert(px))];
+        if (!o) return;
+        const cx = x(parse(o.month));
+        hl.attr('x1', cx).attr('x2', cx).style('opacity', .5);
+        dots.attr('cx', cx).attr('cy', (k) => o[k] != null ? y(o[k]) : -99).style('opacity', (k) => o[k] != null ? 1 : 0);
+        const list = ks.filter((k) => o[k] != null).sort((a, b) => o[b] - o[a]);
+        showTip(ev, [el('div', { class: 't' }, ym(o.month)), ...list.map((k) => tipRow(k, o[k].toFixed(1),
+          S[k].unit === '2020=100' ? (state.base === '2020' ? null : fmt(k, o.raw[k])) : `${fmt(k, o.raw[k])} ${S[k].unit}`))]);
+      })
+      .on('pointerleave', () => { hideTip(); hl.style('opacity', 0); dots.style('opacity', 0); });
+    $('trend-desc').textContent = state.base === '2020'
+      ? '각 지표를 2020년 평균 = 100으로 맞춰 한 축에서 비교합니다.'
+      : '선택한 기간의 첫 달 = 100으로 맞춰, 그 이후 얼마나 올랐는지 비교합니다.';
+  }
+
+  // ---------- annual bars ----------
+  function annualRows() {
+    const by = d3.group(rows, (r) => r.month.slice(0, 4));
+    const years = [...by.keys()].sort();
+    const out = [];
+    for (let i = 1; i < years.length; i++) {
+      const cur = by.get(years[i]);
+      const ms = new Set(cur.map((r) => r.month.slice(5)));
+      const prev = by.get(years[i - 1]).filter((r) => ms.has(r.month.slice(5)));
+      const o = { label: years[i] + (cur.length < 12 ? `(~${cur.length}월)` : '') };
+      keys.forEach((k) => {
+        const a = d3.mean(cur.filter((r) => r[k] != null), (r) => r[k]);
+        const b = d3.mean(prev.filter((r) => r[k] != null), (r) => r[k]);
+        o[k] = a != null && b ? (a / b - 1) * 100 : null;
+      });
+      out.push(o);
+    }
+    return out;
+  }
+  function renderAnnual() {
+    const box = $('annual-chart');
+    box.replaceChildren();
+    const data = annualRows();
+    const W = box.clientWidth || 600, H = 280, M = { t: 16, r: 6, b: 28, l: 42 };
+    const x0 = d3.scaleBand().domain(data.map((d) => d.label)).range([M.l, W - M.r]).paddingInner(0.22);
+    const x1 = d3.scaleBand().domain(keys).range([0, x0.bandwidth()]).padding(0.08);
+    const ext = d3.extent(data.flatMap((d) => keys.map((k) => d[k])).filter((v) => v != null).concat([0]));
+    const y = d3.scaleLinear().domain(ext).nice().range([H - M.b, M.t]);
+    const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', '연도별 상승률 막대그래프');
+    svg.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(-(W - M.l - M.r)).tickFormat(''));
+    svg.append('g').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat((v) => v + '%')).call((g) => g.select('.domain').remove());
+    svg.append('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--muted)').style('opacity', .5);
+    svg.append('g').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(8)).call((g) => g.select('.domain').remove());
+    const g = svg.append('g').selectAll('g').data(data).join('g').attr('transform', (d) => `translate(${x0(d.label)},0)`);
+    g.selectAll('rect').data((d) => keys.filter((k) => d[k] != null).map((k) => ({ k, v: d[k], d }))).join('rect')
+      .attr('x', (b) => x1(b.k)).attr('width', x1.bandwidth()).attr('rx', 2)
+      .attr('y', (b) => y(Math.max(0, b.v))).attr('height', (b) => Math.max(1, Math.abs(y(b.v) - y(0))))
+      .style('fill', (b) => S[b.k].color)
+      .on('pointermove', (ev, b) => showTip(ev, [el('div', { class: 't' }, b.d.label), ...keys.filter((k) => b.d[k] != null).map((k) => {
+        const r = tipRow(k, pct(b.d[k])); if (k === b.k) r.style.fontWeight = '700'; return r;
+      })]))
+      .on('pointerleave', hideTip);
+  }
+
+  // ---------- daily fx ----------
+  function renderFx() {
+    const box = $('fx-chart');
+    box.replaceChildren();
+    const d = (DATA.daily_fx || []).map((r) => ({ t: parseD(r.date), v: r.usdkrw, date: r.date }));
+    if (!d.length) { box.append(el('div', { class: 'msg' }, '일별 환율 자료가 없습니다.')); return; }
+    const last = d[d.length - 1], prev = d[d.length - 2];
+    $('fx-now').textContent = d3.format(',.1f')(last.v);
+    const ch = prev ? last.v - prev.v : null;
+    const c = $('fx-now-chg');
+    c.className = 'chg ' + cls(ch);
+    c.textContent = ch == null ? '' : `${ch > 0 ? '▲' : ch < 0 ? '▼' : ''} ${Math.abs(ch).toFixed(1)} (${last.date.slice(5).replace('-', '.')}, 전 영업일 대비)`;
+    const W = box.clientWidth || 400, H = 250, M = { t: 10, r: 10, b: 26, l: 48 };
+    const x = d3.scaleUtc().domain(d3.extent(d, (p) => p.t)).range([M.l, W - M.r]);
+    const y = d3.scaleLinear().domain(d3.extent(d, (p) => p.v)).nice().range([H - M.b, M.t]);
+    const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', '최근 일별 원/달러 환율 선그래프');
+    svg.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - M.l - M.r)).tickFormat(''));
+    svg.append('g').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 110))).tickFormat(d3.utcFormat('%m.%d')));
+    svg.append('g').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format(',.0f'))).call((g) => g.select('.domain').remove());
+    svg.append('path').attr('d', d3.area().x((p) => x(p.t)).y0(H - M.b).y1((p) => y(p.v))(d)).style('fill', 'var(--c-fx)').style('opacity', .1);
+    svg.append('path').attr('d', d3.line().x((p) => x(p.t)).y((p) => y(p.v))(d)).attr('fill', 'none').style('stroke', 'var(--c-fx)').attr('stroke-width', 2);
+    const dot = svg.append('circle').attr('r', 4).style('fill', 'var(--panel)').style('stroke', 'var(--c-fx)').attr('stroke-width', 2).style('opacity', 0);
+    const bis = d3.bisector((p) => p.t).center;
+    svg.append('rect').attr('x', M.l).attr('y', M.t).attr('width', W - M.l - M.r).attr('height', H - M.t - M.b).attr('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const p = d[bis(d, x.invert(d3.pointer(ev)[0]))];
+        dot.attr('cx', x(p.t)).attr('cy', y(p.v)).style('opacity', 1);
+        showTip(ev, [el('div', { class: 't' }, p.date.replaceAll('-', '.')), tipRow('fx', d3.format(',.1f')(p.v) + ' 원')]);
+      })
+      .on('pointerleave', () => { hideTip(); dot.style('opacity', 0); });
+  }
+
+  // ---------- table + csv ----------
+  function renderTable() {
+    const t = $('table');
+    t.replaceChildren(
+      el('thead', {}, el('tr', {}, el('th', {}, '월'), ...keys.map((k) => el('th', {}, `${nm(k)} (${S[k].unit})`)))),
+      el('tbody', {}, rows.slice().reverse().map((r) => el('tr', {}, el('td', {}, r.month.replace('-', '.')), ...keys.map((k) => el('td', {}, fmt(k, r[k])))))));
+  }
+  $('csv').addEventListener('click', () => {
+    const head = ['month', ...keys.map((k) => `${nm(k)}(${S[k].unit})`)];
+    const lines = [head.join(',')].concat(rows.map((r) => [r.month, ...keys.map((k) => r[k] == null ? '' : +r[k].toFixed(S[k].dp + 2))].join(',')));
+    const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = el('a', { href: URL.createObjectURL(blob), download: `지수현황_${rows[rows.length - 1].month}.csv` });
+    document.body.append(a); a.click(); a.remove();
+  });
+
+  // ---------- controls ----------
+  function seg(id, attr, fn) {
+    $(id).querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      $(id).querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      fn(b.dataset[attr]);
+      renderMain();
+    }));
+  }
+  seg('range', 'range', (v) => { state.range = +v; });
+  seg('base', 'base', (v) => { state.base = v; });
+
+  let rt;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { renderMain(); renderAnnual(); renderFx(); }, 150); });
+
+  fetch('data/data.json', { cache: 'no-cache' })
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((d) => {
+      DATA = d;
+      const cats = Object.keys(d.ccci_categories || {});
+      if (cats.length) {
+        state.cat = cats[0];
+        const sel = $('cat');
+        const lv = d.ccci_categories;
+        sel.replaceChildren(...cats.map((c) => { const o = new Option('\u00a0'.repeat(lv[c].level * 3) + (c === '건설' ? '건설 (전체)' : c), c); return o; }));
+        sel.addEventListener('change', () => { state.cat = sel.value; rows = prepare(DATA); renderAll(); });
+        $('cat-wrap').hidden = false;
+      }
+      rows = prepare(d);
+      renderAll();
+    })
+    .catch((e) => {
+      $('takeaway').textContent = '자료를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.';
+      console.error(e);
+    });
+  function renderAll() {
+      renderHeader(); renderKpis(); renderLegend(); renderMain(); renderAnnual(); renderFx(); renderTable();
+  }
+})();

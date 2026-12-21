@@ -1,0 +1,45 @@
+{
+  "start_month": "202001",
+  "ecos": {
+    "cpi": {
+      "stat": "901Y009",
+      "items": [
+        "0"
+      ]
+    },
+    "usdkrw_m": {
+      "stat": "731Y004",
+      "items": [
+        "0000001",
+        "0000100"
+      ]
+    },
+    "usdkrw_d": {
+      "stat": "731Y001",
+      "items": [
+        "0000001"
+      ]
+    },
+    "copper": {
+      "stat": "902Y003",
+      "items": [
+        "040202"
+      ]
+    },
+    "oil": {
+      "stat": "902Y003",
+      "items": [
+        "010102"
+      ],
+      "_name": "두바이유 (달러/배럴)"
+    }
+  },
+  "kosis": {
+    "_comment": "KOSIS 건설공사비지수 표. tblId/objL1 은 KOSIS 통계표 화면의 'OpenAPI' 버튼에서 확인한 값으로 바꾸세요.",
+    "orgId": "397",
+    "tblId": "DT_39701_A001",
+    "itmId": "ALL",
+    "objL1": "ALL",
+    "match_C1_NM": "총지수"
+  }
+}

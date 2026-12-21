@@ -1,0 +1,45 @@
+name: 데이터 갱신
+
+on:
+  schedule:
+    # 매일 한국시간 오전 8시 41분 (UTC 23:41)
+    - cron: "41 23 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 의존성 설치
+        run: pip install openpyxl==3.1.5
+
+      - name: 공공 API에서 자료 받기
+        env:
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+          KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
+        run: python scripts/fetch_data.py
+
+      - name: 바뀐 자료 커밋
+        run: |
+          if git diff --quiet -- data/data.json; then
+            echo "변경 없음"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/data.json
+          git commit -m "데이터 갱신 $(date -u +%Y-%m-%d)"
+          git push
