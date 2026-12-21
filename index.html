@@ -17,7 +17,8 @@
         <span class="updated">업데이트 <b id="updated">—</b></span>
       </div>
       <h1>건설·물가·원자재 지수 변동현황</h1>
-      <p class="lead" id="takeaway">자료를 불러오는 중입니다…</p>
+      <p class="lead">작년과 비교하면 <span class="lead-k">큰 숫자: 작년 같은 달 대비</span> <span class="lead-k">아래 줄: 올해 평균 ÷ 작년 평균</span></p>
+      <div class="takeaway" id="takeaway" aria-live="polite">자료를 불러오는 중입니다…</div>
     </div>
   </header>
 
@@ -86,12 +87,13 @@
       </section>
       <section class="card" id="fx-daily">
         <h2>일별 시세</h2>
-        <p class="desc">최근 약 5개월, 거래일마다 갱신. 환율은 매매기준율, 구리·알루미늄은 LME 현금결제가, 두바이유는 오피넷, 철광석은 CME 선물(62% Fe) 기준입니다.</p>
+        <p class="desc">최근 약 5개월, 거래일마다 갱신. 환율은 매매기준율, 구리·알루미늄은 LME 현금결제가, 두바이유는 오피넷, 철광석은 CME 선물(62% Fe), D램은 DRAMeXchange 현물가(DDR5 16Gb, 개당 달러) 기준입니다. D램 현물은 과거 기록이 유료라 2026년 12월 21일부터 쌓입니다.</p>
         <div class="seg small" role="group" aria-label="일별 시세 지표" id="dsel">
           <button type="button" data-k="fx" aria-pressed="true">환율</button>
           <button type="button" data-k="cu" aria-pressed="false">구리</button>
           <button type="button" data-k="al" aria-pressed="false">알루미늄</button>
           <button type="button" data-k="fe" aria-pressed="false">철광석</button>
+          <button type="button" data-k="dram" aria-pressed="false">D램 현물</button>
           <button type="button" data-k="oil" aria-pressed="false">두바이유</button>
         </div>
         <div class="fx-now"><span id="fx-now">—</span><span class="unit" id="fx-unit">원</span> <span id="fx-now-chg" class="chg"></span></div>

@@ -58,8 +58,18 @@ body {
 .updated { opacity: .85; }
 .hero h1 { font-size: clamp(24px, 3.4vw, 34px); margin: 14px 0 8px; letter-spacing: -.02em; font-weight: 700; }
 .lead { margin: 0; max-width: 60em; opacity: .92; font-size: 16px; }
-.lead .when { font-size: 13px; opacity: .75; margin-left: 2px; }
-.lead b { font-variant-numeric: tabular-nums; background: rgba(255,255,255,.14); padding: 0 6px; border-radius: 6px; }
+.lead { font-size: 15px; }
+.lead-k { display: inline-block; font-size: 12.5px; background: rgba(255,255,255,.14); padding: 1px 8px; border-radius: 999px; margin: 2px 2px 0 4px; }
+.takeaway { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+@media (min-width: 760px) { .takeaway { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.tk { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); border-left: 4px solid var(--c); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.tk-n { font-size: 13px; font-weight: 600; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-v { font-size: 24px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.2; margin-top: 2px; }
+.tk-s { font-size: 11.5px; opacity: .72; }
+.tk-a { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.14); font-size: 11.5px; }
+.tk-a span { opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-a b { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hero .up { color: #ffb3a7; } .hero .down { color: #a9d2ff; } .hero .flat { color: rgba(255,255,255,.8); }
 
 main.wrap { margin-top: -56px; display: flex; flex-direction: column; gap: 20px; }
 .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -148,3 +158,4 @@ code { background: var(--bg); padding: 1px 6px; border-radius: 5px; font-size: 1
 .foot p { margin: 2px 0; }
 @media (max-width: 560px) { .card { padding: 16px; } .kpi .val { font-size: 24px; } }
 @media (max-width: 420px) { .kpis { gap: 10px; } .kpi { padding: 14px 12px 12px; } .kpi .val { font-size: 20px; } .kpi .label { flex-direction: column; gap: 0; } .kpi .chg .sub { display: none; } .kpi .chg .sub-s { display: inline; } }
+@media (max-width: 420px) { .tk { padding: 9px 10px; } .tk-v { font-size: 21px; } .tk-a b { font-size: 13px; } }

@@ -7,7 +7,7 @@
     { key: 'cu', name: '구리', unit: '달러/톤', dp: 0, color: 'var(--c-cu)', daily: 'copper' },
     { key: 'al', name: '알루미늄', unit: '달러/톤', dp: 0, color: 'var(--c-al)', daily: 'aluminum' },
     { key: 'oil', name: '국제유가(두바이)', short: '유가', unit: '달러/배럴', dp: 2, color: 'var(--c-oil)', daily: 'dubai' },
-    { key: 'dram', name: 'D램(수출물가)', short: 'D램', unit: '2020=100', dp: 1, color: 'var(--c-ni)' },
+    { key: 'dram', name: 'D램(수출물가)', short: 'D램', unit: '2020=100', dp: 1, color: 'var(--c-ni)', daily: 'dram', noMtd: true, kpiMonthly: true, dailyName: 'D램 현물(DDR5 16Gb)', dailyUnit: '달러/개', dailyDp: 2 },
     // 철광석 일별은 CME 선물이라 월평균(현물)과 수준이 달라, 월별 차트의 '진행 중' 값에는 쓰지 않습니다(noMtd).
     { key: 'fe', name: '철광석', unit: '달러/톤', dp: 2, color: 'var(--c-fe)', daily: 'ironore', noMtd: true },
   ];
@@ -83,6 +83,17 @@
     return r;
   }
   const lastOf = (k) => { for (let i = rows.length - 1; i >= 0; i--) if (rows[i][k] != null) return rows[i]; return null; };
+  const arrow = (v) => v > 0.05 ? '▲ ' : v < -0.05 ? '▼ ' : '';
+  // 올해 들어 지금까지의 평균을 작년 한 해 평균과 비교합니다(작년 자료가 12개월 다 있을 때만).
+  const yearAvgOf = (k, r) => {
+    if (!r) return null;
+    const yr = +r.month.slice(0, 4);
+    const cur = rows.filter((x) => x.month.startsWith(yr + '-') && x[k] != null);
+    const prev = rows.filter((x) => x.month.startsWith((yr - 1) + '-') && x[k] != null);
+    if (!cur.length || prev.length < 12) return null;
+    const n = +cur[cur.length - 1].month.slice(5);
+    return { v: (d3.mean(cur, (x) => x[k]) / d3.mean(prev, (x) => x[k]) - 1) * 100, label: `${String(yr).slice(2)}년 1~${n}월 ÷ ${String(yr - 1).slice(2)}년` };
+  };
   const yoyOf = (k, r) => {
     if (!r) return null;
     const [y, m] = r.month.split('-');
@@ -96,13 +107,18 @@
     $('updated').textContent = d3.timeFormat('%Y.%m.%d %H:%M')(u);
     // 지표마다 최신 시점이 달라(공사비지수 10월, 물가 11월, 시세는 이번 달 진행 중) 각자의 시점을 괄호로 밝힙니다.
     const lead = $('takeaway');
-    lead.replaceChildren('전년 같은 시점과 비교하면 ');
-    keys.forEach((k, i) => {
+    lead.replaceChildren();
+    keys.forEach((k) => {
       const r = lastOf(k);
       let when = '';
-      if (r && r.mtd && r.mtd[k]) when = `${+r.month.slice(5)}월 ${+r.mtd[k].to.slice(8)}일까지 평균`;
+      if (r && r.mtd && r.mtd[k]) when = `${+r.month.slice(5)}월 1~${+r.mtd[k].to.slice(8)}일 평균`;
       else if (r) when = `${+r.month.slice(5)}월`;
-      lead.append(`${nm(k)} `, el('b', {}, pct(yoyOf(k, r))), when ? el('span', { class: 'when' }, `(${when})`) : '', i < keys.length - 1 ? ', ' : ' 움직였습니다.');
+      const y = yoyOf(k, r), a = yearAvgOf(k, r);
+      lead.append(el('div', { class: 'tk', style: `--c:${S[k].color}` },
+        el('div', { class: 'tk-n' }, nm(k)),
+        el('div', { class: 'tk-v ' + cls(y) }, arrow(y) + pct(y)),
+        el('div', { class: 'tk-s' }, `전년 같은 달 · ${when}`),
+        el('div', { class: 'tk-a', title: a ? `올해 평균 ÷ 작년 평균 (${a.label})` : '' }, el('span', {}, '연평균 대비'), el('b', { class: cls(a && a.v) }, a ? arrow(a.v) + pct(a.v) : '—'))));
     });
     const src = Object.values(DATA.sources).filter(Boolean);
     $('sources').textContent = src.join(' · ');
@@ -114,7 +130,7 @@
     const box = $('kpis');
     box.replaceChildren();
     keys.forEach((k) => {
-      if (S[k].daily && dailyOf(k).length) { box.append(dailyCard(k)); return; }
+      if (S[k].daily && !S[k].kpiMonthly && dailyOf(k).length) { box.append(dailyCard(k)); return; }
       const r = lastOf(k), y = yoyOf(k, r);
       const spark = el('div');
       const card = el('div', { class: 'kpi', style: `--c:${S[k].color}` },
@@ -122,6 +138,7 @@
           el('small', {}, r ? r.month.replace('-', '.') : '', k === 'ccci' && r && r.month === DATA.ccci_provisional ? el('span', { class: 'prov' }, '잠정') : null)),
         el('div', { class: 'val' }, fmt(k, r && r[k]), el('span', { class: 'unit' }, S[k].unit)),
         el('div', { class: 'chg ' + cls(y) }, (y > 0 ? '▲ ' : y < 0 ? '▼ ' : '') + pct(y), el('span', { class: 'sub' }, '전년 동월 대비'), el('span', { class: 'sub-s' }, '전년비')),
+        spotLine(k),
         spark);
       box.append(card);
       const pts = rows.filter((x) => x[k] != null).slice(-24);
@@ -162,6 +179,16 @@
       spark);
     sparkline(spark, d.slice(-90).map((p) => p.v), k);
     return card;
+  }
+  const fmtD = (k, v) => S[k].dailyDp == null ? fmt(k, v) : d3.format(`,.${S[k].dailyDp}f`)(v);
+  // 월별 지수 카드 아래에 일별 현물가(있으면)를 한 줄 덧붙입니다.
+  function spotLine(k) {
+    if (!S[k].kpiMonthly) return null;
+    const d = dailyOf(k), last = d[d.length - 1], prev = d[d.length - 2];
+    if (!last) return null;
+    const ch = prev ? (last.v / prev.v - 1) * 100 : null;
+    return el('div', { class: 'mtd' }, '현물 DDR5 16Gb ', el('b', {}, `${fmtD(k, last.v)}달러`), ` (${md(last.date)}`,
+      ch == null ? ')' : el('span', {}, ', ', el('span', { class: cls(ch) }, pct(ch)), ')'));
   }
   const prevMonth = (m) => { let [y, mm] = m.split('-').map(Number); mm -= 1; if (!mm) { y -= 1; mm = 12; } return `${y}-${String(mm).padStart(2, '0')}`; };
 
@@ -411,8 +438,8 @@
     const d = dailyOf(k);
     if (!d.length) { box.append(el('div', { class: 'msg' }, '일별 자료가 없습니다.')); return; }
     const last = d[d.length - 1], prev = d[d.length - 2];
-    $('fx-now').textContent = fmt(k, last.v);
-    $('fx-unit').textContent = S[k].unit;
+    $('fx-now').textContent = fmtD(k, last.v);
+    $('fx-unit').textContent = S[k].dailyUnit || S[k].unit;
     const ch = prev ? (last.v / prev.v - 1) * 100 : null;
     const c = $('fx-now-chg');
     c.className = 'chg ' + cls(ch);
@@ -421,7 +448,7 @@
     const W = box.clientWidth || 400, H = 250, M = { t: 10, r: 10, b: 26, l: 48 };
     const x = d3.scaleUtc().domain(d3.extent(d, (p) => p.t)).range([M.l, W - M.r]);
     const y = d3.scaleLinear().domain(d3.extent(d, (p) => p.v)).nice().range([H - M.b, M.t]);
-    const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', `최근 일별 ${S[k].name} 선그래프`);
+    const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'img').attr('aria-label', `최근 일별 ${S[k].dailyName || S[k].name} 선그래프`);
     svg.append('g').attr('class', 'grid').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - M.l - M.r)).tickFormat(''));
     svg.append('g').attr('transform', `translate(0,${H - M.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 110))).tickFormat(d3.utcFormat('%m.%d')));
     svg.append('g').attr('transform', `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format(',.0f'))).call((g) => g.select('.domain').remove());
@@ -433,7 +460,7 @@
       .on('pointermove', (ev) => {
         const p = d[bis(d, x.invert(d3.pointer(ev)[0]))];
         dot.attr('cx', x(p.t)).attr('cy', y(p.v)).style('opacity', 1);
-        showTip(ev, [el('div', { class: 't' }, p.date.replaceAll('-', '.')), tipRow(k, `${fmt(k, p.v)} ${S[k].unit}`)]);
+        showTip(ev, [el('div', { class: 't' }, p.date.replaceAll('-', '.')), tipRow(k, `${fmtD(k, p.v)} ${S[k].dailyUnit || S[k].unit}`)]);
       })
       .on('pointerleave', () => { hideTip(); dot.style('opacity', 0); });
   }

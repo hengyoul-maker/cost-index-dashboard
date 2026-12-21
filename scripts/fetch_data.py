@@ -5,7 +5,7 @@
 - 한국건설기술연구원(cost.kict.re.kr) 자료실: 건설공사비지수 통계표 엑셀 (인증키 불필요)
 - 위가 실패하면 KOSIS (KOSIS_API_KEY 가 있을 때만)
 - data/manual/construction.csv 가 있으면 그 파일을 가장 먼저 씁니다.
-- 일별 시세: LME 구리·알루미늄 현금결제가(Westmetall), 두바이유(한국석유공사 오피넷), 원/달러(ECOS),
+- 일별 시세: LME 구리·알루미늄 현금결제가(Westmetall), 두바이유(한국석유공사 오피넷), 원/달러(ECOS), D램 현물(DRAMeXchange),
   철광석 CME 선물 62% Fe(Yahoo Finance 차트 API)
 
 환경변수
@@ -17,6 +17,7 @@ import csv
 import datetime as dt
 import http.cookiejar
 import io
+from html import unescape
 import json
 import re
 import os
@@ -148,6 +149,23 @@ def yahoo_daily(symbol, rng="6mo"):
             for t, v in zip(res["timestamp"], closes) if v is not None}
 
 
+def dramexchange_spot(item="DDR5 16Gb (2Gx8) 4800/5600"):
+    """DRAMeXchange 첫 화면의 D램 현물가(Session Average, 달러/개). 과거 표는 없어 하루 한 값씩 쌓습니다."""
+    req = urllib.request.Request("https://www.dramexchange.com/", headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        page = r.read().decode("utf-8", "ignore")
+    text = re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", page)))
+    sec = text[text.find("DRAM Spot Price"):]
+    m = re.search(r"Last Update:\s*([A-Za-z]{3})\.?\s*(\d{1,2})\s+(\d{4})", sec)
+    if not m:
+        raise RuntimeError("갱신 날짜를 찾지 못함")
+    day = dt.datetime.strptime(f"{m.group(1)} {m.group(2)} {m.group(3)}", "%b %d %Y").date().isoformat()
+    row = re.search(re.escape(item) + r"\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)", sec)
+    if not row:
+        raise RuntimeError(f"{item} 행을 찾지 못함")
+    return {day: float(row.group(5))}
+
+
 def opinet_dubai(start, end):
     """한국석유공사 오피넷 국제유가(달러/배럴) 일별 CSV에서 두바이유만."""
     form = {
@@ -230,7 +248,8 @@ def main():
     for key, fn in (("copper", lambda: westmetall_daily("LME_Cu_cash")),
                     ("aluminum", lambda: westmetall_daily("LME_Al_cash")),
                     ("ironore", lambda: yahoo_daily("TIO=F")),
-                    ("dubai", lambda: opinet_dubai(d0, today))):
+                    ("dubai", lambda: opinet_dubai(d0, today)),
+                    ("dram", dramexchange_spot)):
         try:
             got = fn()
             if not got:
@@ -286,6 +305,7 @@ def main():
             "ironore_daily": "CME 철광석 선물 62% Fe CFR China (Yahoo Finance, 달러/톤)",
             "copper_daily": "LME 구리 현금결제가 (Westmetall 게재, 달러/톤)",
             "aluminum_daily": "LME 알루미늄 현금결제가 (Westmetall 게재, 달러/톤)",
+            "dram_daily": "DRAMeXchange D램 현물가 DDR5 16Gb (2Gx8) 4800/5600 세션 평균 (달러/개)",
             "dubai_daily": "한국석유공사 오피넷 국제유가 두바이유 (달러/배럴)",
             "copper_usd": "한국은행 ECOS 902Y003 국제상품가격 구리 (달러/톤)",
             "oil_dubai": "한국은행 ECOS 902Y003 국제상품가격 두바이유 (달러/배럴)",

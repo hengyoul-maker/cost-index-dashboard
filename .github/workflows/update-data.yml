@@ -4,6 +4,8 @@ on:
   schedule:
     # 매일 한국시간 오전 8시 41분 (UTC 23:41)
     - cron: "41 23 * * *"
+    # 평일 한국시간 오후 4시 41분 (UTC 07:41): D램 현물 오후 세션 반영
+    - cron: "41 7 * * 1-5"
   workflow_dispatch: {}
 
 permissions:

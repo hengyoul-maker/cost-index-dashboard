@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-21T05:20:13Z",
+ "updated_at": "2026-12-21T05:30:18Z",
  "sources": {
   "cpi": "한국은행 ECOS 901Y009 소비자물가지수 총지수 (2020=100)",
   "usdkrw": "한국은행 ECOS 731Y004 원/미국달러 매매기준율 월평균",
@@ -10,6 +10,7 @@
   "ironore_daily": "CME 철광석 선물 62% Fe CFR China (Yahoo Finance, 달러/톤)",
   "copper_daily": "LME 구리 현금결제가 (Westmetall 게재, 달러/톤)",
   "aluminum_daily": "LME 알루미늄 현금결제가 (Westmetall 게재, 달러/톤)",
+  "dram_daily": "DRAMeXchange D램 현물가 DDR5 16Gb (2Gx8) 4800/5600 세션 평균 (달러/개)",
   "dubai_daily": "한국석유공사 오피넷 국제유가 두바이유 (달러/배럴)",
   "copper_usd": "한국은행 ECOS 902Y003 국제상품가격 구리 (달러/톤)",
   "oil_dubai": "한국은행 ECOS 902Y003 국제상품가격 두바이유 (달러/배럴)",
@@ -4762,6 +4763,12 @@
    {
     "date": "2026-12-18",
     "v": 83.71
+   }
+  ],
+  "dram": [
+   {
+    "date": "2026-12-21",
+    "v": 51.0
    }
   ]
  }
